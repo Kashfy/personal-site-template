@@ -350,7 +350,7 @@ The rules behind those choices:
 
 `initTabs` also handles the case where a chat client or CMS has stripped the
 fragment off a pasted URL: if there is no `#hash` but `?photo=` names a real
-frame, it puts `#photography` back with `replaceState` and activates that tab
+frame, it puts `#lens` back with `replaceState` and activates that tab
 (`script.js:1683`).
 
 Both `initTabs` and `initLightbox` listen for `popstate`. `initTabs`' handler
@@ -488,7 +488,7 @@ without adding a `simNames` entry silently shifts every animation after it.
 | `initProjectFilter()` | 665 | Builds the projects chip row; wires both the row and the on-card tag buttons. Clicking the active tag clears the filter |
 | `setProjectFilter(tag)` | 706 | Applies a filter, syncs chips, re-renders, writes the URL |
 | `writeProjectState()` / `initProjectState()` | 719 / 734 | `?proj=` round-trip. Unknown tags ignored |
-| `initPhotoFilter()` | 1392 | Same, for the gallery. **Scoped to `#panel-photography`** — an unscoped `.photo-filter` selector would find the Projects row, which uses the same chip class |
+| `initPhotoFilter()` | 1392 | Same, for the gallery. **Scoped to `#panel-lens`** — an unscoped `.photo-filter` selector would find the galaxy tab's row, which uses the same chip class |
 | `setPhotoFilter(tag)` | 1431 | Applies a gallery tag filter; also called from the lightbox's tag chips |
 
 ### 6.4 The gallery
@@ -538,7 +538,7 @@ geotagged frame.
 
 | Function | Line | Purpose |
 | --- | ---: | --- |
-| `applyTabMeta(tab)` | 1547 | Sets `document.title` and the description/og/twitter meta tags from `TAB_META`, so a bookmark or pasted `#photography` link says what it points at |
+| `applyTabMeta(tab)` | 1547 | Sets `document.title` and the description/og/twitter meta tags from `TAB_META`, so a bookmark or pasted `#lens` link says what it points at |
 | `pageScroller()` / `pageScrollFraction()` | 1567 / 1573 | The page scrolls on the *document*, not an inner box (so mobile toolbars collapse). Everything that reads or drives scroll goes through these two, so the progress bar and the void's dive depth can never disagree |
 | `tabFromHash()` | 1579 | Hash → tab name, or `null` |
 | `initTabs()` | 1584 | Panel show/hide, `aria-selected`, `pushState`, `popstate` + `hashchange` sync, ARIA arrow-key navigation, global 1–4 shortcuts (suppressed in fields, in the lightbox, and for modified presses), and the `?photo=`-without-hash recovery. Sets `history.scrollRestoration = "manual"` — each tab is a different document height, so the browser's restoration would land at a meaningless offset |
@@ -952,8 +952,8 @@ One document, 578 lines, no templating.
   header.site-header  (logo, role=tablist nav, ⌘K chip)
   main.tab-shell
     section#panel-home         role=tabpanel
-    section#panel-projects     role=tabpanel  hidden
-    section#panel-photography  role=tabpanel  hidden
+    section#panel-galaxy       role=tabpanel  hidden
+    section#panel-lens         role=tabpanel  hidden
     section#panel-contact      role=tabpanel  hidden
   <script> ×3
 </body>
@@ -1239,8 +1239,8 @@ Things that will silently break if you are not looking for them.
 6. **Listeners registered inside a scene initialiser never hear that scene's own
    first `tabchange`** — it is mid-dispatch. `initProjectGalaxy` seeds `warpStart`
    directly and `initSpacetime` calls `setTab` explicitly for exactly this reason.
-7. **`initPhotoFilter` must stay scoped to `#panel-photography`.** Projects uses the
-   same chip class.
+7. **`initPhotoFilter` must stay scoped to `#panel-lens`.** The galaxy tab uses
+   the same chip class.
 8. **`scrollTo({ behavior: "instant" })`, not `"auto"`,** on tab change — `auto`
    defers to the CSS `scroll-behavior`, which is `smooth`, and would race the
    incoming panel's entrance.

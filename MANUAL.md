@@ -65,18 +65,17 @@ cd my-site && python3 -m http.server 8000
 
 Then open <http://localhost:8000>.
 
-Any static file server works. The repository also ships a `.claude/launch.json`
-config named `static-site` that runs a small Python server with `Cache-Control:
-no-store` and threading enabled — worth copying if you are iterating, because
-`python -m http.server` sends no cache headers at all and browsers will happily
-serve you a stale `script.js` after an edit.
+Any static file server works. Note that `python -m http.server` sends no cache
+headers at all, so a browser will happily serve you a stale `script.js` after an
+edit — if you are iterating, use a server that sets `Cache-Control: no-store`, or
+keep DevTools open with "Disable cache" ticked.
 
 > **Opening `index.html` directly from disk works**, but service workers are
 > unavailable on `file://`, so you lose offline caching. Everything else is
 > identical.
 
 Deep links work locally exactly as they do in production:
-`localhost:8000/#projects`, `#photography`, `#contact`.
+`localhost:8000/#galaxy`, `#lens`, `#contact`.
 
 ---
 
@@ -891,11 +890,9 @@ Places nothing enforces consistency, worth checking when you change something bi
 | Anything in the feature set | `README.md` |
 | A camera or lens new to the gallery | `CROP_FACTORS` in `build_photos.py`, if it omits the 35 mm-equivalent tag |
 
-There are also three known inconsistencies already present in the documentation —
-a "Now" section described in `README.md` that does not exist, a function credited
-under the wrong name in an `index.html` comment, and a watermark layer described in
-`signlib.py` that was deliberately dropped. They are catalogued in
-[TECHNICAL.md §15](TECHNICAL.md#15-known-documentation-drift).
+There is also one known inconsistency already present in the documentation: a
+function credited under the wrong name in an `index.html` comment. It is
+catalogued in [TECHNICAL.md §16](TECHNICAL.md#16-known-documentation-drift).
 
 ---
 
