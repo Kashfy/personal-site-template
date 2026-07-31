@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Tag photos</title>
+<!--
+  Local tagging tool - NOT part of the public site's flow, just a convenience.
+
+  It shows every photo from photos.js with a thumbnail and a tag editor, then
+  writes the tags back into captions.json (the source of truth build_photos.py
+  reads). Workflow:
+
+    1. Serve the repo root:  python3 -m http.server 8000
+    2. Open:                 http://localhost:8000/tag_photos.html
+    3. Tag photos, click Save (writes captions.json in place in Chrome/Edge,
+       or downloads it to drop in elsewhere).
+    4. Rebuild:              python3 build_photos.py   (or just push)
+
+  It preserves each photo's existing title/detail and only edits the tags.
+-->
+<script src="photos.js"></script>
+<style>
+  :root {
+    --bg: #05070f;
+    --panel: #0b1020;
+    --panel-2: #0f1630;
+    --line: rgba(173, 194, 255, 0.16);
+    --text: #eef2ff;
+    --muted: #93a1c4;
+    --cyan: #78dfff;
+    --cyan-dim: rgba(120, 223, 255, 0.14);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+  }
+  a { color: var(--cyan); }
+
+  header.bar {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem 1rem;
+    align-items: center;
+    padding: 0.9rem 1.2rem;
+    background: rgba(6, 9, 20, 0.94);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--line);
+  }
+  header.bar h1 {
+    font-size: 1rem;
+    margin: 0;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+  }
+  header.bar .grow { flex: 1 1 auto; }
+  .status { color: var(--muted); font-size: 0.85rem; white-space: nowrap; }
+
+  input[type="search"], .btn {
+    font: inherit;
+    color: var(--text);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--panel-2);
+    padding: 0.5rem 0.8rem;
+  }
+  input[type="search"] { min-width: 12rem; }
+  .btn { cursor: pointer; font-weight: 600; }
+  .btn:hover { border-color: rgba(120, 223, 255, 0.5); }
+  .btn.primary {
+    color: #04121a;
+    background: linear-gradient(135deg, rgba(120, 223, 255, 0.95), rgba(78, 176, 236, 0.92));
+    border-color: transparent;
+  }
+  .btn.primary:disabled { opacity: 0.5; cursor: default; }
+  label.toggle { display: inline-flex; gap: 0.4rem; align-items: center; color: var(--muted); font-size: 0.85rem; cursor: pointer; }
+
+  /* Quick-tag palette applies to the currently-focused photo. */
+  .palette {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    padding: 0.7rem 1.2rem;
+    border-bottom: 1px solid var(--line);
+    background: var(--panel);
+  }
+  .palette .hint { color: var(--muted); font-size: 0.82rem; align-self: center; margin-right: 0.3rem; }
+  .palette button {
+    font: inherit;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--muted);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--panel-2);
+    padding: 0.32rem 0.7rem;
+    cursor: pointer;
+  }
+  .palette button:hover { color: var(--text); border-color: rgba(120, 223, 255, 0.5); }
+
+  main { padding: 1.2rem; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+
+  .card {
+    display: flex;
+    gap: 0.9rem;
+    padding: 0.8rem;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--panel);
+  }
+  .card.active { border-color: rgba(120, 223, 255, 0.65); box-shadow: 0 0 0 1px rgba(120, 223, 255, 0.35); }
+  .card.hidden { display: none; }
+  .thumb {
+    flex: 0 0 auto;
+    width: 118px;
+    height: 118px;
+    border-radius: 8px;
+    object-fit: cover;
+    background: #0a0d1c;
+    border: 1px solid var(--line);
+  }
+  .card .body { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 0.5rem; }
+  .fname { font-size: 0.78rem; color: var(--muted); word-break: break-all; }
+  .chips { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: #cdf3ff;
+    background: var(--cyan-dim);
+    border: 1px solid rgba(120, 223, 255, 0.35);
+    border-radius: 999px;
+    padding: 0.24rem 0.5rem 0.24rem 0.6rem;
+  }
+  .chip button {
+    all: unset;
+    cursor: pointer;
+    color: rgba(205, 243, 255, 0.7);
+    font-weight: 900;
+    line-height: 1;
+    padding: 0 0.1rem;
+  }
+  .chip button:hover { color: #fff; }
+  .add {
+    font: inherit;
+    font-size: 0.85rem;
+    color: var(--text);
+    border: 1px dashed var(--line);
+    border-radius: 8px;
+    background: transparent;
+    padding: 0.42rem 0.6rem;
+    width: 100%;
+  }
+  .add:focus { outline: none; border-color: rgba(120, 223, 255, 0.6); border-style: solid; }
+  .empty-note { padding: 2rem 1.2rem; color: var(--muted); }
+</style>
+</head>
+<body>
+<header class="bar">
+  <h1>Tag photos</h1>
+  <span class="status" id="status">Loading…</span>
+  <span class="grow"></span>
+  <input type="search" id="search" placeholder="Filter by filename…" autocomplete="off">
+  <label class="toggle"><input type="checkbox" id="untagged"> Untagged only</label>
+  <button class="btn" id="load">Open captions.json…</button>
+  <button class="btn primary" id="save" disabled>Save captions.json</button>
+</header>
+
+<div class="palette" id="palette">
+  <span class="hint">Quick add to focused photo:</span>
+</div>
+
+<main id="grid"></main>
+<datalist id="taglist"></datalist>
+
+<script>
+(() => {
+  "use strict";
+
+  // A starter vocabulary for the quick-add palette + autocomplete. Any tag you
+  // actually use (from captions.json) is merged in automatically.
+  const VOCAB = [
+    "Landscape", "Cityscape", "Portrait", "Street", "Architecture", "Nature",
+    "Wildlife", "Macro", "Abstract", "Minimal", "Long exposure", "Astrophotography",
+    "Night", "Sunrise", "Sunset", "Golden hour", "Blue hour", "Sky", "Clouds",
+    "Water", "Reflection", "Snow", "Autumn", "Black & white"
+  ];
+
+  const photos = Array.isArray(window.PHOTOS) ? window.PHOTOS : [];
+  const fileOf = (p) => (p.image || "").split("/").pop();
+  // Cards are small, so use the narrowest generated thumb rather than the
+  // full-size frame - the originals are up to 6000px and ~1.5MB each. Falls back
+  // to the original for photos that have no thumbs yet.
+  const thumbOf = (p) => (p.thumbs && p.thumbs.length ? p.thumbs[0].href : p.image);
+
+  // filename -> array of tags (the editable state). captionsBase keeps the rest
+  // of each captions.json entry (title/detail) so Save preserves it.
+  const tagsByFile = new Map();
+  let captionsBase = {};
+  let fileHandle = null;          // File System Access handle, when available
+  let activeFile = null;          // photo whose input last had focus
+
+  const els = {
+    grid: document.getElementById("grid"),
+    status: document.getElementById("status"),
+    search: document.getElementById("search"),
+    untagged: document.getElementById("untagged"),
+    load: document.getElementById("load"),
+    save: document.getElementById("save"),
+    palette: document.getElementById("palette"),
+    taglist: document.getElementById("taglist"),
+  };
+
+  if (!photos.length) {
+    els.grid.innerHTML = '<p class="empty-note">No photos found - is photos.js present and non-empty? Serve the repo root and reload.</p>';
+    els.status.textContent = "0 photos";
+    return;
+  }
+
+  photos.forEach((p) => tagsByFile.set(fileOf(p), []));
+
+  /* ---- tag helpers ---- */
+  const norm = (t) => String(t).trim();
+  function addTag(file, raw) {
+    const t = norm(raw);
+    if (!t) return;
+    const list = tagsByFile.get(file);
+    if (list.some((x) => x.toLowerCase() === t.toLowerCase())) return;  // de-dup
+    list.push(t);
+    refreshDatalist();
+    renderChips(file);
+    setDirty();
+  }
+  function removeTag(file, tag) {
+    const list = tagsByFile.get(file).filter((x) => x !== tag);
+    tagsByFile.set(file, list);
+    renderChips(file);
+    setDirty();
+  }
+  function allUsedTags() {
+    const set = new Set();
+    tagsByFile.forEach((list) => list.forEach((t) => set.add(t)));
+    return [...set];
+  }
+
+  /* ---- rendering ---- */
+  function refreshDatalist() {
+    const all = [...new Set([...VOCAB, ...allUsedTags()])]
+      .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
+    els.taglist.innerHTML = all.map((t) => `<option value="${escAttr(t)}">`).join("");
+  }
+  function renderChips(file) {
+    const wrap = els.grid.querySelector(`[data-chips="${cssEsc(file)}"]`);
+    if (!wrap) return;
+    const list = tagsByFile.get(file);
+    wrap.innerHTML = list.map((t) =>
+      `<span class="chip">${escHtml(t)}<button type="button" data-remove="${escAttr(t)}" aria-label="Remove ${escAttr(t)}">×</button></span>`
+    ).join("");
+    updateStatus();
+  }
+  function build() {
+    const frag = document.createDocumentFragment();
+    photos.forEach((p) => {
+      const file = fileOf(p);
+      const card = document.createElement("div");
+      card.className = "card";
+      card.dataset.card = file;
+      card.innerHTML = `
+        <img class="thumb" loading="lazy" src="${escAttr(thumbOf(p))}" alt="">
+        <div class="body">
+          <div class="fname">${escHtml(file)}</div>
+          <div class="chips" data-chips="${escAttr(file)}"></div>
+          <input class="add" type="text" list="taglist" placeholder="Add tag + Enter"
+                 data-add="${escAttr(file)}" autocomplete="off">
+        </div>`;
+      frag.appendChild(card);
+    });
+    els.grid.innerHTML = "";
+    els.grid.appendChild(frag);
+    photos.forEach((p) => renderChips(fileOf(p)));
+    refreshDatalist();
+    applyFilter();
+  }
+
+  function buildPalette() {
+    VOCAB.forEach((t) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = t;
+      b.addEventListener("click", () => {
+        if (!activeFile) { flashStatus("Click a photo's tag box first"); return; }
+        addTag(activeFile, t);
+      });
+      els.palette.appendChild(b);
+    });
+  }
+
+  /* ---- filtering ---- */
+  function applyFilter() {
+    const q = els.search.value.trim().toLowerCase();
+    const onlyUntagged = els.untagged.checked;
+    els.grid.querySelectorAll(".card").forEach((card) => {
+      const file = card.dataset.card;
+      const matchQ = !q || file.toLowerCase().includes(q);
+      const matchU = !onlyUntagged || tagsByFile.get(file).length === 0;
+      card.classList.toggle("hidden", !(matchQ && matchU));
+    });
+  }
+
+  /* ---- status ---- */
+  let dirty = false;
+  function setDirty() { dirty = true; els.save.disabled = false; updateStatus(); }
+  function updateStatus() {
+    let tagged = 0;
+    tagsByFile.forEach((list) => { if (list.length) tagged++; });
+    els.status.textContent = `${photos.length} photos · ${tagged} tagged${dirty ? " · unsaved" : ""}`;
+  }
+  let flashTimer = 0;
+  function flashStatus(msg) {
+    els.status.textContent = msg;
+    clearTimeout(flashTimer);
+    flashTimer = setTimeout(updateStatus, 1600);
+  }
+
+  /* ---- captions.json load ---- */
+  function mergeCaptions(obj) {
+    captionsBase = obj && typeof obj === "object" ? obj : {};
+    Object.entries(captionsBase).forEach(([file, entry]) => {
+      if (!tagsByFile.has(file)) return;          // ignore captions for gone photos
+      const t = entry && Array.isArray(entry.tags) ? entry.tags.map(norm).filter(Boolean) : [];
+      tagsByFile.set(file, dedup(t));
+    });
+    photos.forEach((p) => renderChips(fileOf(p)));
+    refreshDatalist();
+    updateStatus();
+  }
+  function dedup(list) {
+    const out = [], seen = new Set();
+    list.forEach((t) => { const k = t.toLowerCase(); if (t && !seen.has(k)) { seen.add(k); out.push(t); } });
+    return out;
+  }
+
+  async function tryFetchCaptions() {
+    try {
+      const res = await fetch("captions.json", { cache: "no-store" });
+      if (!res.ok) throw new Error(res.status);
+      mergeCaptions(await res.json());
+      flashStatus("Loaded captions.json");
+    } catch (e) {
+      // file:// or missing - user can use "Open captions.json…"
+      flashStatus("Open captions.json to load existing tags");
+    }
+  }
+
+  async function openCaptions() {
+    if (window.showOpenFilePicker) {
+      try {
+        const [h] = await window.showOpenFilePicker({
+          types: [{ description: "JSON", accept: { "application/json": [".json"] } }],
+        });
+        fileHandle = h;
+        const file = await h.getFile();
+        mergeCaptions(JSON.parse(await file.text()));
+        flashStatus("Loaded " + h.name);
+      } catch (e) { if (e.name !== "AbortError") flashStatus("Couldn't open file"); }
+    } else {
+      // Fallback: hidden file input
+      const inp = document.createElement("input");
+      inp.type = "file";
+      inp.accept = ".json,application/json";
+      inp.onchange = () => {
+        const f = inp.files[0];
+        if (!f) return;
+        const r = new FileReader();
+        r.onload = () => { try { mergeCaptions(JSON.parse(r.result)); flashStatus("Loaded " + f.name); } catch { flashStatus("Invalid JSON"); } };
+        r.readAsText(f);
+      };
+      inp.click();
+    }
+  }
+
+  /* ---- captions.json save ---- */
+  function serialize() {
+    // Preserve existing entries (title/detail + key order), then ensure every
+    // photo has an entry, and overwrite tags from the editor state.
+    const out = {};
+    Object.entries(captionsBase).forEach(([file, entry]) => {
+      out[file] = Object.assign({}, entry);
+    });
+    photos.forEach((p) => {
+      const file = fileOf(p);
+      const entry = out[file] || { title: "", detail: "" };
+      if (typeof entry.title !== "string") entry.title = "";
+      if (typeof entry.detail !== "string") entry.detail = "";
+      entry.tags = tagsByFile.get(file);
+      out[file] = entry;
+    });
+    return JSON.stringify(out, null, 2) + "\n";
+  }
+
+  async function saveCaptions() {
+    const text = serialize();
+    // Write in place when we have a handle (opened via the picker).
+    if (fileHandle && fileHandle.createWritable) {
+      try {
+        const w = await fileHandle.createWritable();
+        await w.write(text);
+        await w.close();
+        dirty = false; els.save.disabled = true; flashStatus("Saved " + fileHandle.name);
+        return;
+      } catch (e) { /* fall through to Save As / download */ }
+    }
+    // Otherwise offer a Save As dialog (Chrome/Edge) then remember the handle.
+    if (window.showSaveFilePicker) {
+      try {
+        const h = await window.showSaveFilePicker({
+          suggestedName: "captions.json",
+          types: [{ description: "JSON", accept: { "application/json": [".json"] } }],
+        });
+        fileHandle = h;
+        const w = await h.createWritable();
+        await w.write(text);
+        await w.close();
+        dirty = false; els.save.disabled = true; flashStatus("Saved " + h.name);
+        return;
+      } catch (e) { if (e.name === "AbortError") return; }
+    }
+    // Last resort: download the file to drop into the repo manually.
+    const blob = new Blob([text], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "captions.json";
+    a.click();
+    URL.revokeObjectURL(a.href);
+    dirty = false; els.save.disabled = true; flashStatus("Downloaded captions.json");
+  }
+
+  /* ---- events (delegated) ---- */
+  els.grid.addEventListener("keydown", (e) => {
+    const input = e.target.closest(".add");
+    if (!input) return;
+    const file = input.dataset.add;
+    if (e.key === "Enter" || e.key === ",") {
+      e.preventDefault();
+      addTag(file, input.value);
+      input.value = "";
+    } else if (e.key === "Backspace" && input.value === "") {
+      const list = tagsByFile.get(file);
+      if (list.length) removeTag(file, list[list.length - 1]);
+    }
+  });
+  els.grid.addEventListener("click", (e) => {
+    const rm = e.target.closest("[data-remove]");
+    if (rm) {
+      const file = rm.closest("[data-chips]").getAttribute("data-chips");
+      removeTag(file, rm.getAttribute("data-remove"));
+    }
+  });
+  function setActive(file) {
+    activeFile = file;
+    els.grid.querySelectorAll(".card").forEach((c) => c.classList.toggle("active", c.dataset.card === activeFile));
+  }
+  // Activate a card on focus OR any click on it, so the quick-add palette has a
+  // target even if you just clicked the thumbnail rather than the tag box.
+  els.grid.addEventListener("focusin", (e) => {
+    const input = e.target.closest(".add");
+    if (input) setActive(input.dataset.add);
+  });
+  els.grid.addEventListener("pointerdown", (e) => {
+    const card = e.target.closest(".card");
+    if (card) setActive(card.dataset.card);
+  });
+  els.search.addEventListener("input", applyFilter);
+  els.untagged.addEventListener("change", applyFilter);
+  els.load.addEventListener("click", openCaptions);
+  els.save.addEventListener("click", saveCaptions);
+  window.addEventListener("beforeunload", (e) => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
+
+  /* ---- escaping ---- */
+  function escHtml(s) { return String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+  function escAttr(s) { return escHtml(s); }
+  function cssEsc(s) { return String(s).replace(/["\\]/g, "\\$&"); }
+
+  /* ---- go ---- */
+  build();
+  buildPalette();
+  updateStatus();
+  tryFetchCaptions();
+})();
+</script>
+</body>
+</html>

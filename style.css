@@ -1,0 +1,5104 @@
+/* ─── Inter, self-hosted (latin subset, woff2) - swap keeps text visible
+   while the real face loads, and there is no third-party connection. ─── */
+@font-face {
+    font-family: "Inter";
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url("fonts/inter-latin-400.woff2") format("woff2");
+}
+
+@font-face {
+    font-family: "Inter";
+    font-style: normal;
+    font-weight: 500;
+    font-display: swap;
+    src: url("fonts/inter-latin-500.woff2") format("woff2");
+}
+
+@font-face {
+    font-family: "Inter";
+    font-style: normal;
+    font-weight: 600;
+    font-display: swap;
+    src: url("fonts/inter-latin-600.woff2") format("woff2");
+}
+
+@font-face {
+    font-family: "Inter";
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+    src: url("fonts/inter-latin-700.woff2") format("woff2");
+}
+
+@font-face {
+    font-family: "Inter";
+    font-style: normal;
+    font-weight: 800;
+    font-display: swap;
+    src: url("fonts/inter-latin-800.woff2") format("woff2");
+}
+
+:root {
+    color-scheme: dark;
+    --void: #010208;
+    --void-soft: #05081a;
+    --panel: rgba(5, 8, 24, 0.76);
+    --panel-strong: rgba(8, 10, 30, 0.92);
+    --text: #f1f5ff;
+    --muted: #9ba9c5;
+    --line: rgba(173, 194, 255, 0.17);
+    --cyan: #78dfff;
+    --blue: #284edb;
+    --deep-blue: #071956;
+    --violet: #6b3cff;
+    --purple: #25105f;
+    --amber: #c9b8ff;
+    --rose: #aa68ff;
+    --green: #8bbcff;
+    --shadow: 0 26px 90px rgba(0, 0, 0, 0.58);
+
+    /* ─── Type scale ──────────────────────────────────────────────────────
+       The scale used to be two sizes with a hole in it: the display type ran
+       at 137px and 67px, body sat at 18px, and there was nothing in between -
+       so every section heading landed with the same enormous weight and card
+       titles were indistinguishable from body copy. These are the missing
+       rungs. Each step is roughly a 1.28 ratio, and every heading below picks
+       one rather than inventing its own font-size. */
+    --step-display: clamp(3.85rem, 9.4vw, 8.6rem);   /* h1, the name           */
+    --step-title:   clamp(3.2rem, 7.6vw, 7rem);      /* .panel-title, tab intro */
+    --step-section: clamp(2rem, 3.4vw, 2.9rem);      /* section headings        */
+    --step-lead:    clamp(1.28rem, 1.5vw, 1.55rem);  /* lead-in copy, big stats */
+    --step-subhead: clamp(1.14rem, 1.15vw, 1.32rem); /* card titles             */
+    --step-body:    1.15rem;
+    --step-meta:    0.74rem;
+
+    /* ─── Elevation ───────────────────────────────────────────────────────
+       Every card on the site used to be the same object: 8px radius, one
+       1px line, one shadow. With 40-odd of them on a page there was no way
+       to say "this one matters more". Three tiers, differing in radius,
+       border brightness, fill and shadow depth - so scanning the page tells
+       you what to read first before you read a word of it.
+
+         quiet   - instrumentation. Recedes; reads as a readout, not a card.
+         base    - standard content card.
+         raised  - the things worth stopping on: work, accomplishments.  */
+    --radius-quiet: 8px;
+    --radius-base: 12px;
+    --radius-raised: 18px;
+
+    --line-quiet: rgba(173, 194, 255, 0.10);
+    --line-base: rgba(173, 194, 255, 0.17);
+    --line-raised: rgba(173, 194, 255, 0.26);
+
+    --fill-quiet: rgba(6, 9, 24, 0.5);
+    --fill-base: rgba(5, 8, 24, 0.76);
+    --fill-raised: rgba(10, 14, 38, 0.82);
+
+    --elev-quiet: none;
+    --elev-base: 0 14px 44px rgba(0, 0, 0, 0.42);
+    --elev-raised: 0 30px 90px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(210, 226, 255, 0.10);
+
+    /* Shared layout geometry. The section scrims bleed by exactly the stack's
+       own horizontal padding to reach the viewport edge, so these have to be
+       one value rather than the same clamp written in three places. The bleed
+       is deliberately less than half the gap - that difference is the band of
+       live simulation left visible between sections. */
+    --stack-pad-x: clamp(1rem, 7vw, 6.5rem);
+    --stack-gap: clamp(3.5rem, 8vw, 7rem);
+    --section-bleed: clamp(1.25rem, 2.6vw, 2.25rem);
+}
+
+* {
+    box-sizing: border-box;
+}
+
+/* ─── Per-scene cursors - each tab's pointer is an instrument from its own
+   scene: a navigation reticle in the void, a star over the galaxy, an iris
+   over the optics, a tracking crosshair over the array. Interactive elements
+   below re-assert pointer/text so usability never pays for the theming. ─── */
+body[data-active-tab="home"] {
+    cursor: url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Cg fill='none' stroke='%239fe9ff' stroke-width='1.5' opacity='0.92'%3E%3Ccircle cx='14' cy='14' r='7'/%3E%3Cpath d='M14 1v5M14 22v5M1 14h5M22 14h5'/%3E%3C/g%3E%3Ccircle cx='14' cy='14' r='1.6' fill='%23eaf8ff'/%3E%3C/svg%3E") 14 14, auto;
+}
+
+body[data-active-tab="galaxy"] {
+    cursor: url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Cpath d='M14 2l2.6 9.4L26 14l-9.4 2.6L14 26l-2.6-9.4L2 14l9.4-2.6z' fill='none' stroke='%23ffb27a' stroke-width='1.5' opacity='0.95'/%3E%3Ccircle cx='14' cy='14' r='1.5' fill='%23ffe3c2'/%3E%3C/svg%3E") 14 14, auto;
+}
+
+body[data-active-tab="lens"] {
+    cursor: url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Cg fill='none' stroke='%23b9a8ff' stroke-width='1.4' opacity='0.92'%3E%3Ccircle cx='14' cy='14' r='9.5'/%3E%3Cpath d='M23.5 14L12.25 17.03M18.75 22.23L10.5 14M9.25 22.23L12.25 10.97M4.5 14L15.75 10.97M9.25 5.77L17.5 14M18.75 5.77L15.75 17.03'/%3E%3C/g%3E%3C/svg%3E") 14 14, auto;
+}
+
+body[data-active-tab="contact"] {
+    cursor: url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Cg fill='none' stroke='%237fe0e8' stroke-width='1.5' opacity='0.92'%3E%3Ccircle cx='14' cy='14' r='8.5'/%3E%3Ccircle cx='14' cy='14' r='3.5'/%3E%3Cpath d='M14 2v4M14 22v4M2 14h4M22 14h4'/%3E%3C/g%3E%3C/svg%3E") 14 14, auto;
+}
+
+body[data-active-tab] a,
+body[data-active-tab] button,
+body[data-active-tab] select,
+body[data-active-tab] summary,
+body[data-active-tab] [role="tab"] {
+    cursor: pointer;
+}
+
+body[data-active-tab] input:not([type="range"]),
+body[data-active-tab] textarea {
+    cursor: text;
+}
+
+body[data-active-tab] input[type="range"] {
+    cursor: grab;
+}
+
+html {
+    min-height: 100%;
+    /* Deliberately no overflow-x guard on the document element. Mixing `clip`
+       on one axis with `visible` on the other is exactly the case engines have
+       disagreed about - the spec resolves the visible axis to `clip` too, which
+       on <html> would clip the whole page below the first viewport - and it
+       buys nothing here: the only things that spill sideways (.home-aura, the
+       warp overlay) are position:fixed or already clipped by their own
+       container, so the document never grows wider than the viewport. */
+}
+
+body {
+    margin: 0;
+    min-height: 100%;
+    /* dvh tracks the *visible* viewport on mobile, so content is never left
+       stranded behind a retracting browser toolbar. Older engines ignore it
+       and fall back to the 100% above. */
+    min-height: 100dvh;
+    background: var(--void);
+    color: var(--text);
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    /* No `overflow: hidden` here any more. The page scrolls on the document
+       rather than in an inner box, which is what lets mobile Safari and Chrome
+       collapse their toolbars as you scroll - an inner overflow:auto container
+       never triggers that, and permanently costs the visitor a strip of screen.
+       It also restores pull-to-refresh and native scroll restoration. */
+    /* Kill the grey flash iOS/Android paint on every tap. */
+    -webkit-tap-highlight-color: transparent;
+}
+
+body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -4;
+    background:
+        radial-gradient(circle at 75% 32%, rgba(255, 158, 62, 0.2), transparent 24rem),
+        radial-gradient(circle at 42% 14%, rgba(255, 190, 110, 0.13), transparent 28rem),
+        radial-gradient(circle at 18% 80%, rgba(150, 55, 14, 0.3), transparent 30rem),
+        linear-gradient(135deg, #010208 0%, #120a04 38%, #0d0508 68%, #010104 100%);
+}
+
+body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+        radial-gradient(circle at 76% 40%, transparent 0 24rem, rgba(1, 2, 8, 0.03) 38rem, rgba(1, 2, 8, 0.34) 90rem),
+        linear-gradient(to bottom, rgba(1, 2, 8, 0.28), transparent 24%, transparent 72%, rgba(1, 2, 8, 0.46));
+}
+
+button,
+a {
+    color: inherit;
+    font: inherit;
+}
+
+button {
+    cursor: pointer;
+}
+
+#spacetime-canvas,
+.starfield {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+/* Cinematic tab transition - a hyperspace warp tinted to the destination
+   scene's palette, fired on every tab change over the top of everything. */
+#scene-transition {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    pointer-events: none;
+    overflow: hidden;
+}
+
+#scene-transition .warp-core,
+#scene-transition .warp-streaks {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 150vmax;
+    height: 150vmax;
+    margin-left: -75vmax;
+    margin-top: -75vmax;
+    opacity: 0;
+    transform-origin: center;
+    will-change: transform, opacity;
+    mix-blend-mode: screen;
+}
+
+#scene-transition .warp-core {
+    border-radius: 50%;
+    background: radial-gradient(circle,
+        var(--wa, rgba(120, 150, 255, 1)) 0%,
+        var(--wb0, rgba(120, 225, 255, 0)) 55%,
+        transparent 70%);
+    filter: blur(6px);
+}
+
+/* Thin radial rays - a static conic gradient scaled outward reads as light
+   streaking past on the jump between scenes. */
+#scene-transition .warp-streaks {
+    background: repeating-conic-gradient(from 0deg,
+        var(--wb, rgba(120, 225, 255, 1)) 0deg 0.55deg,
+        transparent 0.55deg 3.2deg);
+    -webkit-mask-image: radial-gradient(circle, transparent 6%, #000 20%, #000 42%, transparent 68%);
+    mask-image: radial-gradient(circle, transparent 6%, #000 20%, #000 42%, transparent 68%);
+}
+
+#spacetime-canvas {
+    z-index: -3;
+    /* Cool near-black base so there is never a warm body::before flash
+       before the lattice paints its first frame. */
+    background: #02030c;
+    transition: opacity 600ms ease;
+}
+
+/* The lattice is a bright Home-only backdrop; off Home the tab's own sim
+   covers it, so fade it out (and its render loop pauses too). */
+body:not([data-active-tab="home"]) #spacetime-canvas {
+    opacity: 0;
+}
+
+/* The lattice paints its own full cool background, so the warm global
+   starfield dots would clash over it - hide them on Home only. */
+body[data-active-tab="home"] .starfield {
+    opacity: 0;
+}
+
+.starfield {
+    z-index: -2;
+    pointer-events: none;
+    opacity: 0.26;
+    background-image:
+        radial-gradient(circle, rgba(232, 239, 255, 0.72) 0 1px, transparent 1px),
+        radial-gradient(circle, rgba(255, 198, 124, 0.5) 0 1px, transparent 1px);
+    background-position: 0 0, 45px 65px;
+    background-size: 150px 150px, 210px 210px;
+    mask-image: linear-gradient(to bottom, black 0%, black 76%, transparent 100%);
+}
+
+/* ─── The grade ───────────────────────────────────────────────────────────
+   Everything below this comment is what a camera would have added between
+   the scene and the viewer, and none of it belongs to any one tab: it sits
+   over the whole page so the simulations, the photographs and the type are
+   all seen through the same piece of glass.
+
+   z-index 6 and 7 is chosen precisely. Content and its positioned children
+   top out at 3, and every piece of fixed chrome - the scroll cues, the
+   header, the command palette, the lightbox - starts at 8. So the grade
+   covers the page and never the controls, and `pointer-events: none` means
+   it cannot intercept a click even where it does overlap.
+   ───────────────────────────────────────────────────────────────────────── */
+
+/* Barrel vignette and the colour a lens leaves at the edge of a frame.
+   The two tinted washes are lateral chromatic aberration at page scale -
+   cool one side, magenta the other, both dying before they reach the middle,
+   which is exactly where real glass puts its fringing. They are the DOM-side
+   counterpart of the chromatic split the bloom pass does inside each canvas
+   (see createBloomPass in script.js), so the effect carries across the seam
+   between a simulation and the page around it. */
+.lens-grade {
+    position: fixed;
+    inset: 0;
+    z-index: 6;
+    pointer-events: none;
+    background:
+        radial-gradient(140% 100% at -14% 50%, rgba(78, 186, 255, 0.13), transparent 44%),
+        radial-gradient(140% 100% at 114% 50%, rgba(255, 92, 190, 0.11), transparent 44%),
+        radial-gradient(116% 86% at 50% 47%, transparent 54%, rgba(1, 2, 8, 0.30) 86%, rgba(1, 2, 8, 0.62) 100%);
+}
+
+/* Film grain.
+   This is not only styling - it is the fix for a real defect. The page is
+   built out of very large, very dark gradients (body::before, the vignette
+   above, every scene's baked backdrop), and on an 8-bit display a gradient
+   that dark crosses a quantisation step every few dozen pixels and shows as
+   visible banding rings. Noise at a few percent perturbs each pixel across
+   those steps, and the eye integrates the dither back into a smooth ramp.
+   That it also happens to read as film stock is the bonus.
+
+   The alpha lives in the SVG's own rect rather than in `opacity`, so this
+   element's opacity stays free for the reduced-motion rule below and no
+   stacking context is created that the transform would then have to fight. */
+.film-grain {
+    position: fixed;
+    /* Oversized deliberately: the drift below translates the layer, and at
+       inset 0 that would walk an untextured edge into view. */
+    inset: -160px;
+    z-index: 7;
+    pointer-events: none;
+    background-repeat: repeat;
+    background-image: url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23g)' opacity='0.30'/%3E%3C/svg%3E");
+    opacity: 0.055;
+    /* Steps, not a smooth tween. Grain that slides is a moving texture;
+       grain that cuts between fixed offsets is film running through a gate.
+       Transform-only, so the drift never costs a repaint. */
+    will-change: transform;
+    animation: grain-drift 800ms steps(1, end) infinite;
+}
+
+@keyframes grain-drift {
+    0%   { transform: translate3d(0, 0, 0); }
+    12.5% { transform: translate3d(-31px, 18px, 0); }
+    25%  { transform: translate3d(22px, -37px, 0); }
+    37.5% { transform: translate3d(-45px, -12px, 0); }
+    50%  { transform: translate3d(37px, 29px, 0); }
+    62.5% { transform: translate3d(-16px, 41px, 0); }
+    75%  { transform: translate3d(44px, -26px, 0); }
+    87.5% { transform: translate3d(-38px, -44px, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    /* The dither is still worth having; the flicker is not. */
+    .film-grain { animation: none; }
+}
+
+.site-header {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    /* The page runs under the notch (viewport-fit=cover), so the bar itself
+       has to step clear of it - including in landscape, where the cutout eats
+       into the left or right edge rather than the top. */
+    padding:
+        calc(1rem + env(safe-area-inset-top, 0px))
+        calc(clamp(1rem, 5vw, 4.5rem) + env(safe-area-inset-right, 0px))
+        1rem
+        calc(clamp(1rem, 5vw, 4.5rem) + env(safe-area-inset-left, 0px));
+    background: linear-gradient(to bottom, rgba(1, 2, 8, 0.94), rgba(4, 6, 22, 0.54), transparent);
+    /* blur kept small: the bar sits over an animating canvas, so the browser
+       re-blurs it every frame - radius is the dominant cost */
+    backdrop-filter: blur(7px);
+}
+
+.logo {
+    display: inline-grid;
+    flex: 0 0 auto;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.055);
+    color: var(--text);
+    font-weight: 800;
+    letter-spacing: 0;
+}
+
+.main-nav {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.45rem;
+}
+
+.tab-trigger {
+    border: 0;
+    text-decoration: none;
+    touch-action: manipulation;
+}
+
+.main-nav .tab-trigger {
+    min-height: 2.35rem;
+    padding: 0.55rem 0.8rem;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 0.74rem;
+    font-weight: 800;
+    letter-spacing: 0;
+    text-transform: uppercase;
+    transition: background 180ms ease, border-color 180ms ease, color 180ms ease, transform 180ms ease;
+}
+
+/* Each nav tab carries the colour palette of the page it leads to - both on
+   hover (a preview of where the click goes) and when it's the active page. */
+.main-nav .tab-trigger:hover,
+.main-nav .tab-trigger:focus-visible,
+.main-nav .tab-trigger.active {
+    color: var(--text);
+}
+
+/* Home / spacetime lattice - iridescent violet-cyan */
+.main-nav .tab-trigger[data-tab-target="home"]:hover,
+.main-nav .tab-trigger[data-tab-target="home"]:focus-visible,
+.main-nav .tab-trigger[data-tab-target="home"].active {
+    border-color: rgba(140, 190, 255, 0.58);
+    background: rgba(70, 96, 220, 0.24);
+    box-shadow: 0 0 26px rgba(120, 150, 255, 0.24);
+}
+
+/* Projects / galaxy - pink */
+.main-nav .tab-trigger[data-tab-target="galaxy"]:hover,
+.main-nav .tab-trigger[data-tab-target="galaxy"]:focus-visible,
+.main-nav .tab-trigger[data-tab-target="galaxy"].active {
+    border-color: rgba(255, 122, 180, 0.6);
+    background: rgba(150, 60, 150, 0.24);
+    box-shadow: 0 0 26px rgba(255, 90, 160, 0.26);
+}
+
+/* Photography / lens - deep navy blue → deep violet (night optics) */
+.main-nav .tab-trigger[data-tab-target="lens"]:hover,
+.main-nav .tab-trigger[data-tab-target="lens"]:focus-visible,
+.main-nav .tab-trigger[data-tab-target="lens"].active {
+    border-color: rgba(150, 135, 255, 0.6);
+    background: rgba(70, 55, 150, 0.26);
+    box-shadow: 0 0 26px rgba(130, 115, 255, 0.30);
+}
+
+/* Contact / signal array - teal */
+.main-nav .tab-trigger[data-tab-target="contact"]:hover,
+.main-nav .tab-trigger[data-tab-target="contact"]:focus-visible,
+.main-nav .tab-trigger[data-tab-target="contact"].active {
+    border-color: rgba(90, 206, 220, 0.55);
+    background: rgba(28, 120, 140, 0.22);
+    box-shadow: 0 0 26px rgba(80, 200, 220, 0.22);
+}
+
+.main-nav .tab-trigger:hover,
+.main-nav .tab-trigger:focus-visible {
+    transform: translateY(-1px);
+}
+
+.tab-shell {
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: clamp(5.75rem, 8vw, 7.5rem) clamp(1rem, 7vw, 6.5rem) clamp(1rem, 3vw, 2.5rem);
+}
+
+/* The scenes are full-bleed, so the shell carries no padding of its own on a
+   real tab - only the safe-area insets, which keep text and controls out from
+   under a notch, a rounded corner or the home indicator while the simulation
+   behind them still runs right to the glass. */
+body[data-active-tab="home"] .tab-shell,
+body[data-active-tab="galaxy"] .tab-shell,
+body[data-active-tab="lens"] .tab-shell,
+body[data-active-tab="contact"] .tab-shell {
+    padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+}
+
+.tab-panel {
+    position: relative;
+    display: none;
+    /* Viewport units, not `100%`: the panel's ancestors are auto-height now
+       that the document scrolls, so a percentage here would resolve to nothing. */
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: clamp(1rem, 3vw, 2.2rem);
+    border: 1px solid rgba(190, 230, 255, 0.12);
+    border-radius: 8px;
+    background:
+        linear-gradient(130deg, rgba(1, 2, 8, 0.18), rgba(4, 6, 22, 0.58)),
+        rgba(8, 8, 26, 0.22);
+    box-shadow: var(--shadow);
+}
+
+/* The scrollbar and the smooth-scroll behaviour belong to the document now that
+   panels no longer scroll themselves; the hue still sweeps with the active
+   tab's palette. */
+html {
+    scrollbar-width: thin;
+    scrollbar-color: hsl(var(--sb-hue) 85% 64%) rgba(255, 255, 255, 0.04);
+    scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+}
+
+/* ─── Dynamic scrollbar - hue sweeps within the active tab's palette ─── */
+@property --sb-hue {
+    syntax: "<number>";
+    inherits: true;
+    initial-value: 220;
+}
+
+/* Home / spacetime lattice - violet → cyan (iridescent) */
+@keyframes sb-home { from { --sb-hue: 262; } to { --sb-hue: 196; } }
+/* Projects / galaxy - purple → pink → orange */
+@keyframes sb-galaxy { from { --sb-hue: 277; } to { --sb-hue: 394; } }
+/* Photography - navy blue → deep violet (night optics) */
+@keyframes sb-photo { from { --sb-hue: 230; } to { --sb-hue: 275; } }
+/* Contact - teal → blue */
+@keyframes sb-contact { from { --sb-hue: 178; } to { --sb-hue: 232; } }
+
+body {
+    animation: sb-home 9s ease-in-out infinite alternate;
+}
+
+body[data-active-tab="galaxy"] { animation-name: sb-galaxy; }
+body[data-active-tab="lens"] { animation-name: sb-photo; }
+body[data-active-tab="contact"] { animation-name: sb-contact; }
+
+::-webkit-scrollbar {
+    width: 11px;
+    height: 11px;
+}
+
+::-webkit-scrollbar-track {
+    background: rgba(255, 255, 255, 0.03);
+    border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    border: 2px solid transparent;
+    background-clip: padding-box;
+    background-image: linear-gradient(180deg,
+        hsl(var(--sb-hue) 90% 66%),
+        hsl(calc(var(--sb-hue) + 55) 90% 60%));
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background-image: linear-gradient(180deg,
+        hsl(var(--sb-hue) 95% 72%),
+        hsl(calc(var(--sb-hue) + 55) 95% 66%));
+}
+
+@media (prefers-reduced-motion: reduce) {
+    body { animation: none; --sb-hue: 250; }
+    body[data-active-tab="galaxy"] { --sb-hue: 330; }
+    body[data-active-tab="lens"] { --sb-hue: 255; }
+    body[data-active-tab="contact"] { --sb-hue: 200; }
+}
+
+.tab-panel::after {
+    content: "";
+    position: absolute;
+    inset: 0.75rem;
+    border-radius: 6px;
+    pointer-events: none;
+    background:
+        linear-gradient(90deg, rgba(180, 190, 255, 0.22), transparent 8rem) top left / 12rem 1px no-repeat,
+        linear-gradient(180deg, rgba(180, 190, 255, 0.18), transparent 8rem) top left / 1px 12rem no-repeat,
+        linear-gradient(270deg, rgba(130, 118, 255, 0.18), transparent 8rem) bottom right / 12rem 1px no-repeat,
+        linear-gradient(0deg, rgba(130, 118, 255, 0.14), transparent 8rem) bottom right / 1px 12rem no-repeat;
+    opacity: 0.72;
+}
+
+.tab-panel.active {
+    display: block;
+    animation: panel-in 360ms ease both;
+}
+
+/* Projects enters with a hyperspace warp - content zooms in and un-blurs */
+.tab-panel[data-panel="galaxy"].active {
+    animation: warp-in 760ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Projects panel is transparent so the full-screen galaxy shows through as one scene */
+.tab-panel[data-panel="galaxy"] {
+    background: none;
+    border: 0;
+    box-shadow: none;
+    padding: 0;
+}
+
+.tab-panel[data-panel="galaxy"]::before,
+.tab-panel[data-panel="galaxy"]::after {
+    content: none;
+}
+
+/* Contact enters with a signal-lock scan - a quick top-down wipe as the link settles */
+.tab-panel[data-panel="contact"].active {
+    animation: signal-in 760ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Contact panel is transparent so the full-screen array sim shows through as one scene */
+.tab-panel[data-panel="contact"] {
+    background: none;
+    border: 0;
+    box-shadow: none;
+    padding: 0;
+}
+
+.tab-panel[data-panel="contact"]::before,
+.tab-panel[data-panel="contact"]::after {
+    content: none;
+}
+
+.tab-panel[hidden] {
+    display: none;
+}
+
+.tab-panel::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background:
+        linear-gradient(90deg, transparent, rgba(120, 90, 255, 0.08), transparent),
+        radial-gradient(circle at 84% 18%, rgba(40, 78, 219, 0.14), transparent 22rem);
+    pointer-events: none;
+}
+
+/* Full-viewport spiral galaxy - fades in only on the Projects tab,
+   sits above the black hole canvas (-3) and covers it entirely */
+#galaxy-canvas,
+#lens-canvas,
+#array-canvas {
+    position: fixed;
+    inset: 0;
+    z-index: -2;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 600ms ease;
+}
+
+body[data-active-tab="galaxy"] #galaxy-canvas {
+    opacity: 1;
+}
+
+/* The signal array - fades in only on the Contact tab */
+body[data-active-tab="contact"] #array-canvas {
+    opacity: 1;
+}
+
+/* Real star sky - layered just over the array's ambient field (later in the
+   source, same z-index, so it paints on top), shown only on Contact. */
+#realsky-canvas {
+    position: fixed;
+    inset: 0;
+    z-index: -2;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 600ms ease;
+}
+
+body[data-active-tab="contact"] #realsky-canvas {
+    opacity: 1;
+}
+
+/* The lens/optics field - fades in only on the Photography tab */
+body[data-active-tab="lens"] #lens-canvas {
+    opacity: 1;
+}
+
+/* ─── Observation deck - a closing full screen of open space to watch the simulation ─── */
+.observation {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+}
+
+.observation .scroll-cue {
+    pointer-events: auto;
+    margin-top: 0;
+    opacity: 0.7;
+    transition: opacity 200ms ease;
+}
+
+.observation .scroll-cue:hover,
+.observation .scroll-cue:focus-visible {
+    opacity: 1;
+}
+
+.cue-up .scroll-cue-arrow {
+    transform: rotate(225deg);
+    animation: scroll-bob-up 1.7s ease-in-out infinite;
+}
+
+@keyframes scroll-bob-up {
+    0%, 100% { transform: rotate(225deg) translate(0, 0); opacity: 0.5; }
+    50% { transform: rotate(225deg) translate(2px, 2px); opacity: 1; }
+}
+
+.tab-panel.home .observation {
+    min-height: 100vh;
+    min-height: 100dvh;
+}
+
+.tab-panel[data-panel="galaxy"] .observation {
+    min-height: 100vh;
+    min-height: 100dvh;
+}
+
+#galaxy-top {
+    scroll-margin-top: 5.5rem;
+}
+
+/* Photography - transparent panel so the deep-space lens field shows through (like Projects),
+   a full-screen observation deck to watch it, and a violet-tinted eyebrow */
+/* Photography - transparent panel so the night lens sim shows through (like
+   Projects), a full-screen observation deck to watch it, and a violet eyebrow */
+.tab-panel[data-panel="lens"] {
+    background: none;
+    border: 0;
+    padding: 0;
+    box-shadow: none;
+}
+
+.tab-panel[data-panel="lens"]::before,
+.tab-panel[data-panel="lens"]::after {
+    content: none;
+}
+
+.tab-panel[data-panel="lens"] .observation {
+    min-height: 100vh;
+    min-height: 100dvh;
+}
+
+#lens-top {
+    scroll-margin-top: 5.5rem;
+}
+
+#panel-lens {
+    --amber: #c1b3ff;
+    --amber: #a99bff;
+}
+
+/* Contact - transparent panel so the signal array shows through (like Projects/Photography),
+   a full-screen observation deck to watch it, and a teal-tinted eyebrow */
+.tab-panel[data-panel="contact"] .observation {
+    min-height: 100vh;
+    min-height: 100dvh;
+}
+
+#contact-top {
+    scroll-margin-top: 5.5rem;
+}
+
+#panel-contact {
+    --teal: #5ce1e6;
+}
+
+/* Home - cool iridescent palette matching the warped-spacetime lattice.
+   The base variables in :root stay cool for shared chrome; everything inside
+   the home panel re-reads them from here. (Variable names are legacy.) */
+#panel-home {
+    --cyan: #7fe3ff;             /* cyan - accents, units, sources */
+    --amber: #b7a6ff;            /* violet - eyebrow + equation names */
+    --rose: #9a8cff;             /* violet-blue - accomplishment numbers */
+    --green: #86ecc6;            /* aurora green - orbit-readout label */
+    --muted: #a6b3d6;            /* cool grey for body copy */
+    --line: rgba(150, 180, 255, 0.18);
+    --panel: rgba(7, 11, 30, 0.8);
+}
+
+/* The fixed header sits outside the panels, so it follows the active tab:
+   on Home its idle links and backdrop cool into the lattice. */
+body[data-active-tab="home"] .site-header {
+    background: linear-gradient(to bottom, rgba(2, 4, 14, 0.94), rgba(6, 10, 28, 0.5), transparent);
+}
+
+body[data-active-tab="home"] .main-nav .tab-trigger {
+    color: #9fb0d8;
+}
+
+body[data-active-tab="home"] .main-nav .tab-trigger:hover,
+body[data-active-tab="home"] .main-nav .tab-trigger:focus-visible,
+body[data-active-tab="home"] .main-nav .tab-trigger.active {
+    color: var(--text);
+}
+
+body[data-active-tab="home"] .logo {
+    border-color: rgba(150, 190, 255, 0.24);
+}
+
+#panel-home .telemetry-sources a {
+    border-bottom-color: rgba(140, 200, 255, 0.32);
+}
+
+#panel-home .equation-formula i,
+#panel-home .equation-vars li i {
+    color: #bfe3ff;
+}
+
+#panel-home .button.primary {
+    border-color: rgba(130, 190, 255, 0.5);
+    background: rgba(60, 90, 220, 0.2);
+}
+
+#panel-home .button:hover,
+#panel-home .button:focus-visible {
+    box-shadow: 0 0 28px rgba(120, 150, 255, 0.26);
+}
+
+/* ─── Home: scrollable single-page with hero + sections ─── */
+.tab-panel.home {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+}
+
+.tab-panel.home::before,
+.tab-panel.home::after {
+    content: none;
+}
+
+.home-scroll {
+    display: flex;
+    flex-direction: column;
+}
+
+.hero {
+    display: grid;
+    align-items: center;
+    grid-template-columns: minmax(0, 1fr) minmax(15rem, 23rem);
+    gap: clamp(2rem, 7vw, 7rem);
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: clamp(5.75rem, 8vw, 7.5rem) clamp(1rem, 7vw, 6.5rem) clamp(3rem, 6vw, 5rem);
+    /* The scrim used to fade out by 46% and be gone at 66%, but the lede runs to
+       about 65% of the width - so its last third sat directly on the brightest
+       part of the corridor, right where the lattice converges. Carry the wash
+       further and hold more of it under the text column. The lattice still owns
+       the right half of the frame, which is where the vanishing point is. */
+    background: linear-gradient(90deg,
+        rgba(1, 2, 8, 0.92) 0%,
+        rgba(2, 4, 16, 0.78) 28%,
+        rgba(4, 6, 22, 0.5) 52%,
+        rgba(5, 6, 24, 0.18) 72%,
+        transparent 88%);
+}
+
+.home-stack {
+    display: flex;
+    flex-direction: column;
+    gap: var(--stack-gap);
+    padding: clamp(3rem, 8vw, 6rem) var(--stack-pad-x) clamp(4rem, 10vw, 7rem);
+    /* No wash here any more - see .home-section::before. A single sheet over
+       the whole stack blacked out the void corridor for 90% of the page. */
+}
+
+/* ─── Letting the sim breathe ─────────────────────────────────────────────
+   Each section carries its own scrim instead of the stack carrying one. The
+   scrim bleeds out to the viewport edges and feathers away at top and bottom,
+   so the gaps between sections open back onto the live simulation. Scrolling
+   Home now passes through bands of void rather than down one flat panel, and
+   the backdrop you built is visible for the whole page instead of the first
+   screen. Text legibility is unchanged: the scrim is *denser* under the copy
+   than the old sheet was, it just stops between sections. */
+.home-section {
+    position: relative;
+    scroll-margin-top: 6rem;
+}
+
+.home-section::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    top: calc(-1 * var(--section-bleed));
+    bottom: calc(-1 * var(--section-bleed));
+    left: calc(-1 * var(--stack-pad-x));
+    right: calc(-1 * var(--stack-pad-x));
+    pointer-events: none;
+    background: linear-gradient(to bottom,
+        transparent 0,
+        rgba(1, 2, 10, 0.82) 14%,
+        rgba(1, 2, 10, 0.88) 50%,
+        rgba(1, 2, 10, 0.82) 86%,
+        transparent 100%);
+}
+
+/* ─── ...and letting it breathe sideways too ──────────────────────────────
+   The band above feathers at top and bottom but runs flat across, so it was
+   88% opaque over the right-hand third of every section - where, on a wide
+   screen, there is usually nothing to make legible. `.wide-copy` caps at 48rem
+   and the lede at 44rem, so past about the halfway mark a section is either
+   empty or occupied by cards, and the cards carry their own backgrounds
+   (--fill-base 0.76, --fill-raised 0.82) and never needed the sheet behind
+   them.
+
+   So: mask the band off toward the right. This is the same idea as the pool
+   under the hero copy in .hero-content::after - ink that follows the text
+   rather than the container - done as a mask rather than a second gradient
+   because mask alpha multiplies, and two stacked gradients would only paint
+   over each other. Keeping it a separate horizontal pass also means the top
+   and bottom feather stays identical whether a section is 350px tall or 2000.
+
+   It stops at 0.45 rather than going to nothing: the skill chips sit in the
+   resume's right-hand column on a nearly transparent fill, and the source
+   lines under each readout are bare 0.72rem text running the full width.
+   0.9 x 0.45 still opens the corridor up without stranding either. */
+@media (min-width: 1100px) {
+    .home-section::before {
+        -webkit-mask-image: linear-gradient(to right,
+            #000 0%,
+            #000 55%,
+            rgba(0, 0, 0, 0.72) 74%,
+            rgba(0, 0, 0, 0.5) 88%,
+            rgba(0, 0, 0, 0.45) 100%);
+        mask-image: linear-gradient(to right,
+            #000 0%,
+            #000 55%,
+            rgba(0, 0, 0, 0.72) 74%,
+            rgba(0, 0, 0, 0.5) 88%,
+            rgba(0, 0, 0, 0.45) 100%);
+    }
+}
+
+/* ─── The void break ──────────────────────────────────────────────────────
+   The whole point of this site is four simulations, and for the length of a
+   tab you could barely see them: every content section lays a 82-88% opaque
+   sheet behind its copy (see .home-section::before) so the text stays
+   readable, which is correct - but it meant the scene was only ever fully
+   visible for the first screen, and the rest of the page was a dark haze with
+   cards on it.
+
+   This is the counterweight. One per tab, dropped between two dense sections:
+   no scrim, no card, no grid - a single line of type over the scene running at
+   full strength, with a lot of air around it. Contrast is what makes a page
+   feel designed, and the page had none: it ran at one uniform level of dark-
+   with-things-on-it from top to bottom.
+
+   Legibility has to come from the type itself here, because the moment you put
+   a panel behind it you are back to a card and the scene is hidden again. Hence
+   the layered text-shadows: a tight one for edge contrast against a bright
+   lattice line, and a wide diffuse one that darkens the scene generally
+   without drawing an edge anyone can see. */
+.void-break {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(1.4rem, 3vw, 2.2rem);
+    min-height: min(70vh, 30rem);
+    padding: clamp(2.5rem, 7vw, 5rem) 0;
+    text-align: center;
+}
+
+/* A breath mark - the same hairline the section eyebrows trail, stood up. */
+.void-break::before {
+    content: "";
+    width: 1px;
+    height: clamp(2.5rem, 6vw, 4.5rem);
+    background: linear-gradient(to bottom, transparent, rgba(173, 194, 255, 0.55));
+    flex: none;
+}
+
+.void-break p {
+    max-width: 22ch;
+    margin: 0;
+    color: #eef4ff;
+    font-size: var(--step-section);
+    font-weight: 800;
+    letter-spacing: -0.015em;
+    line-height: 1.14;
+    text-wrap: balance;
+    text-shadow: 0 2px 12px rgba(1, 2, 10, 0.95),
+                 0 0 60px rgba(1, 2, 10, 0.9),
+                 0 0 120px rgba(1, 2, 10, 0.75);
+}
+
+/* Each tab tints its own line, matching that tab's eyebrows. */
+#panel-galaxy .void-break p { color: #ffe7f2; }
+#panel-lens .void-break p { color: #efeaff; }
+#panel-contact .void-break p { color: #e4f8fa; }
+
+/* ─── Sub-page hero - full-screen title intro for Projects & Photography (mirrors Home) ─── */
+.panel-hero {
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    padding: clamp(5.75rem, 8vw, 7.5rem) clamp(1rem, 7vw, 6.5rem) clamp(3rem, 6vw, 5rem);
+}
+
+.panel-hero-inner {
+    position: relative;
+    width: min(52rem, 100%);
+    z-index: 1;
+}
+
+/* The same pool of shade the Home hero puts under its copy. Home's is backed by
+   a broad linear wash on .hero as well; these three heroes have never had one -
+   the title and lede carried themselves on text-shadow alone over whatever the
+   scene happened to be doing behind them. Andromeda is now concentrated into
+   the middle of the frame rather than spread past its edges, which puts more
+   light behind exactly the words that have to stay readable, so the copy gets
+   the same footing here. Feathered and blurred to read as depth rather than as
+   a panel, exactly as on Home. */
+.panel-hero-inner::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: -3.5rem -7rem -3rem -4.5rem;
+    background: radial-gradient(ellipse 60% 56% at 32% 50%,
+        rgba(1, 2, 10, 0.74) 0%,
+        rgba(1, 2, 10, 0.52) 42%,
+        rgba(1, 2, 10, 0.2) 70%,
+        transparent 100%);
+    filter: blur(18px);
+    pointer-events: none;
+}
+
+.panel-title {
+    max-width: 16ch;
+    margin-bottom: 1.25rem;
+    font-size: var(--step-title);
+    font-weight: 800;
+    line-height: 0.9;
+    letter-spacing: 0;
+    color: #f5f8ff;
+    text-shadow: 0 2px 16px rgba(0, 0, 0, 0.5);
+}
+
+.panel-lede {
+    max-width: 38rem;
+    margin-bottom: 1.7rem;
+    color: var(--muted);
+    font-size: var(--step-lead);
+    line-height: 1.6;
+    text-shadow: 0 0 24px rgba(1, 2, 8, 0.92);
+}
+
+.panel-body {
+    padding: clamp(3rem, 8vw, 6rem) clamp(1rem, 7vw, 6.5rem) clamp(4rem, 10vw, 7rem);
+    scroll-margin-top: 5rem;
+}
+
+/* Everything the command palette and the scroll cues can jump to. The header is
+   fixed, so without this a jump parks the target's heading underneath it. */
+#home-hero,
+.galaxy-readout,
+.galaxy-equations,
+.optics-readout,
+.optics-equations,
+.array-readout,
+.array-equations,
+.photo-geo,
+#merger-console,
+#transmit-console {
+    scroll-margin-top: 6rem;
+}
+
+/* Per-tab hero title + eyebrow tints */
+#panel-galaxy .panel-hero .eyebrow {
+    color: #ff77b4;
+}
+
+#panel-galaxy .panel-title {
+    color: transparent;
+    background: linear-gradient(92deg, #ffd98c 0%, #ff86ae 45%, #d8a3ff 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    line-height: 1;
+    padding-bottom: 0.1em;
+    filter: drop-shadow(0 3px 14px rgba(0, 0, 0, 0.5)) drop-shadow(0 0 30px rgba(255, 120, 175, 0.3));
+}
+
+#panel-lens .panel-title {
+    color: transparent;
+    background: linear-gradient(92deg, #cbd0ff 0%, #9a8cff 45%, #7d6cf0 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    line-height: 1;
+    padding-bottom: 0.1em;
+    filter: drop-shadow(0 3px 14px rgba(0, 0, 0, 0.5)) drop-shadow(0 0 30px rgba(130, 110, 255, 0.34));
+}
+
+#panel-contact .panel-title {
+    color: transparent;
+    background: linear-gradient(92deg, #9df3f5 0%, #5ce1e6 45%, #5e8bff 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    line-height: 1;
+    padding-bottom: 0.1em;
+    filter: drop-shadow(0 3px 14px rgba(0, 0, 0, 0.5)) drop-shadow(0 0 30px rgba(92, 225, 230, 0.3));
+}
+
+.scroll-cue {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-top: 2.25rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--muted);
+    font-size: 0.66rem;
+    font-weight: 800;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    touch-action: manipulation;
+}
+
+.scroll-cue-arrow {
+    width: 0.62rem;
+    height: 0.62rem;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: rotate(45deg);
+    animation: scroll-bob 1.7s ease-in-out infinite;
+}
+
+@keyframes scroll-bob {
+    0%, 100% { transform: rotate(45deg) translate(0, 0); opacity: 0.5; }
+    50% { transform: rotate(45deg) translate(2px, 2px); opacity: 1; }
+}
+
+.hero-content {
+    position: relative;
+    width: min(48rem, 100%);
+    z-index: 1;
+}
+
+/* A soft pool of shade that travels with the text rather than with the column.
+   The linear scrim on .hero handles the broad wash; this sits directly under
+   the words, so the lede stays readable no matter how bright the lattice
+   happens to be behind it at that instant. Blurred and heavily feathered, so
+   there is no visible edge to it - it reads as depth, not as a panel. */
+.hero-content::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: -3rem -6rem -2.5rem -4rem;
+    background: radial-gradient(ellipse 62% 58% at 34% 50%,
+        rgba(1, 2, 10, 0.72) 0%,
+        rgba(1, 2, 10, 0.5) 42%,
+        rgba(1, 2, 10, 0.18) 70%,
+        transparent 100%);
+    filter: blur(18px);
+    pointer-events: none;
+}
+
+.hero-content::before {
+    content: "";
+    position: absolute;
+    left: -1.6rem;
+    top: 0.25rem;
+    bottom: 0.4rem;
+    width: 1px;
+    background: linear-gradient(to bottom, transparent, rgba(150, 200, 255, 0.72), rgba(140, 120, 255, 0.24), transparent);
+    box-shadow: 0 0 18px rgba(120, 150, 255, 0.36);
+}
+
+.eyebrow {
+    margin: 0 0 0.85rem;
+    color: var(--amber);
+    font-size: 0.76rem;
+    font-weight: 800;
+    letter-spacing: 0;
+    line-height: 1.5;
+    text-transform: uppercase;
+}
+
+h1,
+h2,
+h3,
+p {
+    margin-top: 0;
+}
+
+h1 {
+    max-width: 8.5ch;
+    margin-bottom: 1.15rem;
+    font-size: var(--step-display);
+    font-weight: 800;
+    letter-spacing: 0;
+    line-height: 0.82;
+    text-shadow:
+        0 0 26px rgba(150, 200, 255, 0.3),
+        0 0 62px rgba(120, 110, 255, 0.34),
+        0 0 140px rgba(120, 205, 230, 0.18),
+        0 12px 54px rgba(0, 0, 0, 0.88);
+}
+
+h1 span {
+    display: block;
+}
+
+h1 span:first-child {
+    color: #f7f9ff;
+}
+
+h1 span:last-child {
+    color: transparent;
+    background: linear-gradient(95deg,
+        #f3f8ff 0%, #c3d0ff 14%, #9aa8ff 28%, #7ac0ff 44%,
+        #7ce4ff 58%, #74f0d0 70%, #9aa8ff 84%, #f3f8ff 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    /* Iridescent sweep - the void's light playing slowly across the type. */
+    background-size: 300% 100%;
+    animation: hero-iris 16s ease-in-out infinite alternate;
+}
+
+@keyframes hero-iris {
+    0%   { background-position: 0% 50%; }
+    100% { background-position: 100% 50%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    h1 span:last-child { animation: none; }
+}
+
+/* Section headings. These are the rung that was missing - at 4.2rem they were
+   nearly as loud as the tab title itself, so a "Profile" heading shouted as
+   hard as a two-word name and the scroll had no dynamic range. */
+h2 {
+    max-width: 20ch;
+    margin-bottom: 0;
+    font-size: var(--step-section);
+    font-weight: 800;
+    letter-spacing: -0.015em;
+    line-height: 1.04;
+}
+
+h3 {
+    margin-bottom: 1rem;
+    color: var(--text);
+    font-size: 0.9rem;
+    letter-spacing: 0;
+    line-height: 1.4;
+    text-transform: uppercase;
+}
+
+.hero-copy,
+.wide-copy {
+    max-width: 48rem;
+    color: var(--muted);
+    font-size: var(--step-body);
+    line-height: 1.75;
+}
+
+/* The first paragraph under a section heading is the lead-in, not body copy.
+   Sizing it one rung up gives each section an entry point instead of dropping
+   straight from a heading into an undifferentiated wall. */
+.section-heading + .wide-copy {
+    max-width: 44rem;
+    color: #c3cee8;
+    font-size: var(--step-lead);
+    line-height: 1.65;
+}
+
+.hero-copy {
+    margin-bottom: 1.75rem;
+    text-shadow: 0 0 24px rgba(1, 2, 8, 0.9);
+}
+
+.hero-actions,
+.contact-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.8rem;
+}
+
+.button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.9rem;
+    padding: 0.8rem 1.1rem;
+    touch-action: manipulation;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.045);
+    color: var(--text);
+    font-size: 0.82rem;
+    font-weight: 800;
+    letter-spacing: 0;
+    text-decoration: none;
+    text-transform: uppercase;
+    transition: border-color 180ms ease, background 180ms ease, transform 180ms ease;
+}
+
+.button:hover,
+.button:focus-visible {
+    transform: translateY(-2px);
+    box-shadow: 0 0 28px rgba(82, 68, 210, 0.2);
+}
+
+.button.primary {
+    border-color: rgba(130, 118, 255, 0.54);
+    background: rgba(72, 62, 190, 0.18);
+}
+
+.orbit-readout {
+    align-self: end;
+    padding: 1rem;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    /* Sits over the brightest region of the corridor - it needs more body than
+       the panels that sit over open space. */
+    background: rgba(2, 3, 14, 0.72);
+    box-shadow: var(--shadow);
+    /* smaller radius + more opaque fill: same legibility, far cheaper to
+       re-blur each frame over the live shader canvas */
+    backdrop-filter: blur(9px);
+}
+
+.orbit-readout span {
+    display: block;
+    margin-bottom: 0.5rem;
+    color: var(--green);
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0;
+    text-transform: uppercase;
+}
+
+.orbit-readout strong {
+    display: block;
+    color: var(--text);
+    font-size: 1rem;
+    line-height: 1.55;
+}
+
+/* ─── Section headings ────────────────────────────────────────────────────
+   These used to be a two-column grid: the eyebrow in the left column, the h2
+   in the right. At 1280px that put "Profile" at x=112 and the heading it
+   labels at x=755 - two-thirds of a screen of nothing between a label and its
+   own title, with the h2 sitting hard right over left-aligned body copy that
+   started back at the margin. A caption belongs against the thing it captions.
+   One left column now, eyebrow directly above the title, and a short rule
+   trailing the eyebrow so the pair reads as one unit rather than two stacked
+   paragraphs. */
+.section-heading {
+    max-width: 46rem;
+    margin-bottom: clamp(1.75rem, 4vw, 2.75rem);
+}
+
+.section-heading .eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 0.9rem;
+}
+
+/* The rule takes the eyebrow's own colour, so it re-tints per tab for free. */
+.section-heading .eyebrow::after {
+    content: "";
+    flex: 1 1 auto;
+    max-width: 5.5rem;
+    height: 1px;
+    background: linear-gradient(to right, currentColor, transparent);
+    opacity: 0.5;
+}
+
+.resume-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(18rem, 0.9fr);
+    gap: clamp(1.25rem, 3vw, 2rem);
+}
+
+.timeline {
+    display: grid;
+    gap: 1rem;
+}
+
+/* Base tier - the resume's own record of things. */
+.timeline-item {
+    padding: 1.15rem 1.15rem 1.15rem 1.35rem;
+    border: 1px solid var(--line-base);
+    border-radius: var(--radius-base);
+    background: var(--fill-base);
+    box-shadow: var(--elev-base);
+}
+
+/* Raised tier. Accomplishments are the page's payload, so they get the deep
+   shadow, the brighter rule, the larger radius and a lit top edge - they
+   should read as sitting above the resume rows next to them, not beside. */
+.accomplishment-card {
+    border: 1px solid var(--line-raised);
+    border-radius: var(--radius-raised);
+    background:
+        linear-gradient(160deg, rgba(60, 70, 150, 0.16), transparent 58%),
+        var(--fill-raised);
+    box-shadow: var(--elev-raised);
+}
+
+.timeline-item .meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem 0.75rem;
+    margin-bottom: 0.65rem;
+    color: var(--cyan);
+    font-size: 0.74rem;
+    font-weight: 800;
+    letter-spacing: 0;
+    text-transform: uppercase;
+}
+
+.timeline-item strong {
+    display: block;
+    margin-bottom: 0.45rem;
+    font-size: var(--step-subhead);
+    letter-spacing: -0.01em;
+    line-height: 1.3;
+}
+
+.timeline-item p,
+.accomplishment-card p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.98rem;
+    line-height: 1.65;
+}
+
+.compact {
+    margin-bottom: 2rem;
+}
+
+.skill-cloud {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+}
+
+.skill-tag {
+    padding: 0.45rem 0.7rem;
+    border: 1px solid rgba(130, 190, 255, 0.34);
+    border-radius: 999px;
+    background: rgba(60, 90, 220, 0.14);
+    color: #cfe3ff;
+    font-size: 0.76rem;
+    font-weight: 700;
+}
+
+.feature-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+}
+
+.accomplishment-card {
+    padding: 1.5rem 1.4rem 1.4rem;
+}
+
+/* The index was set at caption size and then pushed 2.4rem clear of the title,
+   which just left a hole. At display size it becomes the card's anchor -
+   the thing your eye lands on first in the grid. */
+.accomplishment-card .number {
+    display: block;
+    margin-bottom: 0.9rem;
+    color: var(--rose);
+    font-size: 2.4rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.03em;
+    line-height: 1;
+    opacity: 0.55;
+}
+
+.accomplishment-card strong {
+    display: block;
+    margin-bottom: 0.6rem;
+    font-size: var(--step-subhead);
+    letter-spacing: -0.01em;
+    line-height: 1.3;
+}
+
+.accomplishment-card strong a {
+    color: inherit;
+    text-decoration: none;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+    transition: border-color 0.2s, color 0.2s;
+}
+
+.accomplishment-card strong a:hover {
+    color: var(--cyan);
+    border-color: var(--cyan);
+}
+
+/* Only on the cards whose work is running somewhere - a second, quieter
+   destination under the description, matching the project cards' link. */
+.accomplishment-link {
+    display: inline-block;
+    margin-top: 0.8rem;
+    color: var(--cyan);
+    font-size: 0.82rem;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.accomplishment-link:hover {
+    text-decoration: underline;
+}
+
+/* Projects - vibrant galaxy-tinted heading */
+#panel-galaxy .section-heading .eyebrow {
+    color: #ff77b4;
+}
+
+#panel-galaxy .section-heading h2 {
+    background: linear-gradient(92deg, #ffb361 0%, #ff5f8f 42%, #c76bff 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    /* background-clip:text clips to the line box - give descenders (g, y, p) room */
+    line-height: 1.08;
+    padding-bottom: 0.12em;
+}
+
+/* Galaxy readout - telemetry below the project grid */
+/* ─── Live ISS HUD (Contact) ─── */
+.iss-hud {
+    display: block;
+    margin-top: 1.4rem;
+    padding: 0.7rem 1rem;
+    border: 1px solid rgba(90, 206, 220, 0.3);
+    border-radius: 10px;
+    background: rgba(6, 16, 22, 0.7);
+    box-shadow: 0 0 26px rgba(80, 200, 220, 0.1);
+    backdrop-filter: blur(6px);
+    color: var(--muted);
+    font-size: 0.82rem;
+    line-height: 1.4;
+}
+
+.iss-hud-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1.1rem;
+}
+
+.iss-hud strong {
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+}
+
+.iss-hud .iss-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.2rem 0.55rem;
+    border-radius: 999px;
+    background: rgba(90, 206, 220, 0.16);
+    color: #7fe3ff;
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+}
+
+/* pulsing "live" dot */
+.iss-hud .iss-tag::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #6cf0c0;
+    box-shadow: 0 0 8px #6cf0c0;
+    animation: iss-pulse 1.8s ease-in-out infinite;
+}
+
+.iss-hud .iss-up { color: #9fe6c6; }
+.iss-hud .iss-down { color: var(--muted); }
+.iss-hud .iss-next { color: #cbe6f2; }
+
+/* Live ground map - equirectangular, drawn entirely on canvas from the
+   same fix as the readout above it (no tiles, no third-party requests). */
+/* The figure used to be capped at 620px inside a card that runs 1100px wide,
+   so the one genuinely live thing on the page sat in the left half with 480px
+   of empty card beside it. It fills the card now, and above 900px the key and
+   the caption move into a column of their own beside the map - which is where
+   a map key belongs anyway, and it stops the map being a letterbox strip. */
+.iss-map-figure {
+    margin: 0.9rem 0 0;
+}
+
+@media (min-width: 900px) {
+    .iss-map-figure {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(15rem, 19rem);
+        /* auto/1fr, not the implicit even split: the map spans both rows, and
+           left to distribute its height evenly the key and the caption would
+           be pushed to the top and middle of the column with a hole between
+           them. The key takes what it needs; the caption follows it. */
+        grid-template-rows: auto 1fr;
+        align-items: start;
+        gap: 0.9rem 1.5rem;
+    }
+
+    .iss-map {
+        grid-column: 1;
+        grid-row: 1 / span 2;
+    }
+
+    /* Stacked rather than wrapped: in a narrow column a one-per-line key is
+       read as a key, where a wrapped row reads as a sentence of fragments. */
+    .iss-map-legend {
+        grid-column: 2;
+        grid-row: 1;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.45rem;
+        margin-top: 0;
+    }
+
+    .iss-map-note {
+        grid-column: 2;
+        grid-row: 2;
+        margin-top: 0;
+        max-width: none;
+    }
+}
+
+.iss-map {
+    display: block;
+    width: 100%;
+    aspect-ratio: 2 / 1;
+    border: 1px solid rgba(90, 206, 220, 0.2);
+    border-radius: 8px;
+    background: #04101a;
+}
+
+.iss-map-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem 0.85rem;
+    margin-top: 0.55rem;
+    font-size: 0.68rem;
+    letter-spacing: 0.02em;
+}
+
+.iss-map-legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.iss-map-legend i {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex: none;
+}
+
+.iss-map-legend .k-iss { background: #ffd58a; box-shadow: 0 0 7px rgba(255, 200, 120, 0.8); }
+.iss-map-legend .k-track { background: rgba(150, 225, 255, 0.85); }
+.iss-map-legend .k-fov { background: rgba(255, 190, 90, 0.22); border: 1px solid rgba(255, 200, 120, 0.6); }
+.iss-map-legend .k-obs { background: #7fe3ff; }
+.iss-map-legend .k-night { background: rgba(3, 8, 16, 0.85); border: 1px solid rgba(120, 160, 190, 0.45); }
+
+.iss-map-note {
+    margin: 0.5rem 0 0;
+    max-width: 64ch;
+    font-size: 0.72rem;
+    line-height: 1.55;
+    opacity: 0.85;
+}
+
+.iss-map-note em { color: #cbe6f2; font-style: normal; }
+
+@keyframes iss-pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.35; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .iss-hud .iss-tag::before { animation: none; }
+}
+
+/* ─── Photo geography globe ─── */
+.photo-geo {
+    margin-top: clamp(3rem, 7vw, 5.5rem);
+}
+
+.globe-wrap {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    margin-top: clamp(1.2rem, 3vw, 2rem);
+}
+
+#photo-globe {
+    width: min(460px, 82vw);
+    height: auto;
+    aspect-ratio: 1 / 1;
+    touch-action: none;
+    cursor: grab;
+    border-radius: 50%;
+    outline: none;
+}
+
+#photo-globe:focus-visible {
+    box-shadow: 0 0 0 2px rgba(150, 215, 255, 0.6);
+}
+
+.globe-count {
+    margin-top: 0.9rem;
+    color: var(--muted);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+}
+
+/* Hover callout - follows the pointer over a pin. */
+.globe-tip {
+    position: absolute;
+    z-index: 3;
+    transform: translate(-50%, -100%);
+    padding: 0.5rem 0.7rem;
+    border: 1px solid rgba(150, 200, 255, 0.28);
+    border-radius: 8px;
+    background: rgba(6, 10, 26, 0.92);
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+    pointer-events: none;
+    white-space: nowrap;
+    backdrop-filter: blur(6px);
+}
+
+.globe-tip strong {
+    display: block;
+    color: var(--text);
+    font-size: 0.82rem;
+    font-weight: 700;
+}
+
+.globe-tip span {
+    display: block;
+    margin-top: 0.15rem;
+    color: var(--cyan);
+    font-size: 0.72rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.galaxy-readout {
+    margin-top: clamp(3rem, 7vw, 5.5rem);
+}
+
+/* Quiet tier over the galaxy. These stay heavier than Home's readouts - the
+   galaxy is a far brighter backdrop than the lattice and the numbers have to
+   survive it - but they still sit clearly below the project cards' 0.88. */
+.galaxy-readout .telemetry-card {
+    background: rgba(8, 6, 20, 0.68);
+    border-color: var(--line-quiet);
+}
+
+/* Pink hover glow on the galaxy-tab readout & equation cards (matches project cards) */
+.galaxy-readout .telemetry-card,
+.galaxy-equations .equation-card {
+    transition: border-color 200ms ease, transform 200ms ease, box-shadow 200ms ease;
+}
+
+/* Quiet tier: light up in place rather than lifting - the lift belongs to the
+   project cards, which is what should feel clickable on this tab. */
+.galaxy-readout .telemetry-card:hover,
+.galaxy-equations .equation-card:hover {
+    border-color: rgba(255, 122, 180, 0.42);
+    box-shadow: 0 0 30px rgba(255, 77, 140, 0.14);
+}
+
+/* Cool cyan/blue hover glow on the home-page tiles - matches the warped
+   spacetime-lattice theme (the earlier ember-gold was a black-hole remnant). */
+#panel-home .telemetry-card,
+#panel-home .equation-card,
+#panel-home .accomplishment-card,
+#panel-home .timeline-item {
+    transition: border-color 200ms ease, transform 200ms ease, box-shadow 200ms ease;
+}
+
+#panel-home .telemetry-card:hover,
+#panel-home .equation-card:hover,
+#panel-home .accomplishment-card:hover,
+#panel-home .timeline-item:hover {
+    transform: translateY(-3px);
+    border-color: rgba(127, 227, 255, 0.5);
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55), 0 0 34px rgba(120, 150, 255, 0.24);
+}
+
+.galaxy-readout .t-label sup,
+.galaxy-readout .t-unit,
+.galaxy-readout .telemetry-sources sup {
+    color: #ff9ecb;
+}
+
+.galaxy-readout .telemetry-sources a {
+    border-bottom-color: rgba(255, 122, 180, 0.32);
+}
+
+.galaxy-readout .telemetry-sources a:hover {
+    color: #ff9ecb;
+}
+
+/* Galaxy equations - mirror the home equation cards, tinted to the galaxy */
+.galaxy-equations {
+    margin-top: clamp(3rem, 7vw, 5.5rem);
+}
+
+.galaxy-equations .equation-card {
+    background: rgba(8, 6, 20, 0.68);
+    border-color: var(--line-quiet);
+}
+
+.galaxy-equations .equation-name {
+    color: #ff9ecb;
+}
+
+.galaxy-equations .equation-vars li i {
+    color: #ffc0dd;
+}
+
+.galaxy-equations .equation-source {
+    color: #ff9ecb;
+}
+
+/* Optics readout & equations - Photography tab, tinted cool violet (light / spectral) */
+.optics-readout {
+    margin-top: clamp(3rem, 7vw, 5.5rem);
+}
+
+.optics-readout .telemetry-card,
+.optics-equations .equation-card {
+    background: rgba(11, 10, 26, 0.68);
+    border-color: var(--line-quiet);
+    transition: border-color 200ms ease, transform 200ms ease, box-shadow 200ms ease;
+}
+
+.optics-readout .telemetry-card:hover,
+.optics-equations .equation-card:hover {
+    border-color: rgba(150, 130, 255, 0.42);
+    box-shadow: 0 0 30px rgba(120, 100, 255, 0.16);
+}
+
+.optics-readout .t-label sup,
+.optics-readout .t-unit,
+.optics-readout .telemetry-sources sup {
+    color: #b9a9ff;
+}
+
+.optics-readout .telemetry-sources a {
+    border-bottom-color: rgba(150, 140, 255, 0.32);
+}
+
+.optics-readout .telemetry-sources a:hover {
+    color: #b9a9ff;
+    color: #a99bff;
+}
+
+.optics-readout .telemetry-sources a {
+    border-bottom-color: rgba(150, 130, 255, 0.34);
+}
+
+.optics-readout .telemetry-sources a:hover {
+    color: #a99bff;
+}
+
+.optics-equations {
+    margin-top: clamp(3rem, 7vw, 5.5rem);
+}
+
+.optics-equations .equation-name {
+    color: #b9a9ff;
+}
+
+.optics-equations .equation-vars li i {
+    color: #cdbcff;
+}
+
+.optics-equations .equation-source {
+    color: #b9a9ff;
+    color: #a99bff;
+}
+
+.optics-equations .equation-vars li i {
+    color: #cfd2ff;
+}
+
+.optics-equations .equation-source {
+    color: #a99bff;
+}
+
+/* Array readout & equations - Contact tab, tinted teal / cyan (signal) */
+.array-readout {
+    margin-top: clamp(3rem, 7vw, 5.5rem);
+}
+
+.array-readout .telemetry-card,
+.array-equations .equation-card {
+    background: rgba(6, 16, 20, 0.68);
+    border-color: var(--line-quiet);
+    transition: border-color 200ms ease, transform 200ms ease, box-shadow 200ms ease;
+}
+
+.array-readout .telemetry-card:hover,
+.array-equations .equation-card:hover {
+    border-color: rgba(92, 225, 230, 0.42);
+    box-shadow: 0 0 30px rgba(70, 200, 220, 0.15);
+}
+
+.array-readout .t-label sup,
+.array-readout .t-unit,
+.array-readout .telemetry-sources sup {
+    color: #5ce1e6;
+}
+
+.array-readout .telemetry-sources a {
+    border-bottom-color: rgba(92, 225, 230, 0.32);
+}
+
+.array-readout .telemetry-sources a:hover {
+    color: #5ce1e6;
+}
+
+.array-equations {
+    margin-top: clamp(3rem, 7vw, 5.5rem);
+}
+
+.array-equations .equation-name {
+    color: #5ce1e6;
+}
+
+.array-equations .equation-vars li i {
+    color: #9df3f5;
+}
+
+.array-equations .equation-source {
+    color: #5ce1e6;
+}
+
+.project-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem;
+}
+
+/* Deliberately no `overflow: hidden` here, tempting as it is for clipping the
+   plate: the aurora hover rim below draws in a 1px band *outside* the border
+   box, and hiding overflow would erase it. The plate rounds its own corners
+   instead. */
+.project-card {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--line-raised);
+    border-radius: var(--radius-raised);
+    /* Solid-ish so cards stay legible over the vivid galaxy without a per-frame backdrop blur */
+    background:
+        linear-gradient(165deg, hsl(var(--accent-h, 300) 70% 40% / 0.16), transparent 55%),
+        rgba(8, 6, 20, 0.88);
+    box-shadow: var(--elev-raised);
+    transition: border-color 200ms ease, transform 200ms ease, box-shadow 200ms ease;
+}
+
+.project-body {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    padding: 1.5rem;
+}
+
+/* ─── The plate ───────────────────────────────────────────────────────────
+   These are code projects, so there is no photograph to show - the plate is
+   drawn instead, from the project's own accent hue. Two crossing conic
+   sweeps over a radial wash give each family a recognisable texture without
+   a single image request, and the initials sit over it so the cards are
+   still tellable apart at a glance in a filtered grid. */
+.project-plate {
+    position: relative;
+    display: grid;
+    place-items: center;
+    height: 6.5rem;
+    overflow: hidden;
+    /* -1px so the plate's own curve sits inside the card's border rather than
+       cutting across it. */
+    border-radius: calc(var(--radius-raised) - 1px) calc(var(--radius-raised) - 1px) 0 0;
+    border-bottom: 1px solid hsl(var(--accent-h, 300) 70% 60% / 0.22);
+    /* The second sweep rotates -24deg rather than forward: rotating *up* from
+       the amber family lands in yellow-green and turns the embedded cards
+       olive, while rotating down keeps every family in its own warm or cool
+       neighbourhood (amber→red, violet→blue, pink→magenta, teal→green). */
+    background:
+        radial-gradient(120% 140% at 12% 0%, hsl(var(--accent-h, 300) 82% 62% / 0.42), transparent 62%),
+        radial-gradient(90% 120% at 92% 108%, hsl(calc(var(--accent-h, 300) - 24) 78% 56% / 0.3), transparent 60%),
+        linear-gradient(120deg, rgba(6, 5, 16, 0.2), rgba(6, 5, 16, 0.72));
+}
+
+/* A faint engineering rule over the wash - it reads as drafting film rather
+   than as a coloured rectangle. This is the fallback pattern, used by any
+   project whose tags match no family; the four families below each draw
+   something of their own. */
+.project-plate::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    --plate-ink: hsl(var(--accent-h, 300) 90% 82% / 0.13);
+    background-image:
+        linear-gradient(var(--plate-ink) 1px, transparent 1px),
+        linear-gradient(90deg, var(--plate-ink) 1px, transparent 1px);
+    background-size: 1.5rem 1.5rem;
+    mask-image: radial-gradient(120% 100% at 20% 0%, #000, transparent 70%);
+    -webkit-mask-image: radial-gradient(120% 100% at 20% 0%, #000, transparent 70%);
+}
+
+/* ─── A drawing per family ────────────────────────────────────────────────
+   The hue already told you an embedded project from a simulation one, but the
+   plate itself was the same square grid on all eight cards, so the grid read
+   as texture rather than as anything about the work. Each family now draws
+   the thing it is about: traces and vias, wavefronts, a plot grid, a lattice.
+   Same accent hue, same mask, same cost - no image request, and a filtered
+   grid is recognisable at a glance from across the room.
+
+   Every one of these has to restate background-size: the base rule tiles at
+   1.5rem, which would chop a radial or a diagonal into 1.5rem squares. */
+
+/* Embedded, robotics, avionics - copper traces with a via at each crossing. */
+.project-card[data-family="embedded"] .project-plate::before {
+    background-image:
+        linear-gradient(var(--plate-ink) 1.5px, transparent 1.5px),
+        linear-gradient(90deg, var(--plate-ink) 1.5px, transparent 1.5px),
+        radial-gradient(circle, hsl(var(--accent-h, 300) 95% 78% / 0.34) 1.7px, transparent 2.2px);
+    background-size: 2.1rem 2.1rem;
+    background-position: 0 0, 0 0, 1.05rem 1.05rem;
+}
+
+/* Simulation, physics, Canvas 2D - wavefronts spreading off one corner. */
+.project-card[data-family="sim"] .project-plate::before {
+    background-image: repeating-radial-gradient(circle at 16% 8%,
+        transparent 0 0.82rem, var(--plate-ink) 0.82rem 0.88rem);
+    background-size: 100% 100%;
+}
+
+/* Python, R, data viz, automation - the grid of a plot, verticals emphasised. */
+.project-card[data-family="software"] .project-plate::before {
+    background-image:
+        repeating-linear-gradient(90deg, var(--plate-ink) 0 1.5px, transparent 1.5px 0.62rem),
+        repeating-linear-gradient(0deg, hsl(var(--accent-h, 300) 90% 82% / 0.07) 0 1px, transparent 1px 0.62rem);
+    background-size: 100% 100%;
+}
+
+/* ChemE, mass transfer, LCA - a triangular lattice, packed like a structure. */
+.project-card[data-family="cheme"] .project-plate::before {
+    background-image:
+        repeating-linear-gradient(60deg, var(--plate-ink) 0 1px, transparent 1px 1.5rem),
+        repeating-linear-gradient(-60deg, var(--plate-ink) 0 1px, transparent 1px 1.5rem),
+        repeating-linear-gradient(0deg, var(--plate-ink) 0 1px, transparent 1px 1.3rem);
+    background-size: 100% 100%;
+}
+
+/* Deliberately understated - the mark is there to make a filtered grid
+   scannable, not to compete with the project's own title below it. */
+.project-plate-mark {
+    position: relative;
+    color: hsl(var(--accent-h, 300) 100% 92% / 0.62);
+    font-size: 1.5rem;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    text-shadow: 0 2px 20px rgba(0, 0, 0, 0.6);
+}
+
+/* ─── Featured ────────────────────────────────────────────────────────────
+   The newest project runs the full width of the grid with the plate turned
+   on its side, so the tab opens on one piece of work rather than on eight
+   equal boxes. */
+.project-card.is-featured {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    align-items: stretch;
+}
+
+.project-card.is-featured .project-plate {
+    flex: 0 0 clamp(11rem, 26%, 20rem);
+    height: auto;
+    border-radius: calc(var(--radius-raised) - 1px) 0 0 calc(var(--radius-raised) - 1px);
+    border-bottom: 0;
+    border-right: 1px solid hsl(var(--accent-h, 300) 70% 60% / 0.22);
+}
+
+.project-card.is-featured .project-plate-mark {
+    font-size: 2.6rem;
+}
+
+.project-card.is-featured .project-body {
+    padding: 2rem 2.1rem;
+    justify-content: center;
+}
+
+.project-card.is-featured strong {
+    font-size: clamp(1.6rem, 2.4vw, 2.15rem);
+    letter-spacing: -0.02em;
+}
+
+.project-card.is-featured p {
+    max-width: 52ch;
+    font-size: 1.04rem;
+}
+
+/* Hover glows in the card's own accent rather than one shared pink, so the
+   colour that identifies the project is also the colour it lights up in. */
+.project-card:hover {
+    transform: translateY(-6px);
+    border-color: hsl(var(--accent-h, 330) 90% 72% / 0.55);
+    box-shadow: 0 42px 104px rgba(0, 0, 0, 0.62),
+                0 0 46px hsl(var(--accent-h, 330) 90% 60% / 0.26);
+}
+
+/* The plate lifts its wash as the card rises - a small parallax that makes
+   the hover feel like light moving across the card rather than a state flip. */
+.project-plate,
+.project-plate::before {
+    transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1), opacity 320ms ease;
+}
+
+.project-card:hover .project-plate {
+    transform: scale(1.04);
+}
+
+.project-card:hover .project-plate::before {
+    opacity: 0.55;
+    transform: translate(-0.35rem, -0.35rem);
+}
+
+.project-meta {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.45rem 0.75rem;
+    margin-bottom: 0.7rem;
+    color: var(--cyan);
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+}
+
+.project-card strong {
+    display: block;
+    margin-bottom: 0.6rem;
+    font-size: var(--step-subhead);
+    letter-spacing: -0.01em;
+    line-height: 1.25;
+}
+
+.project-card p {
+    margin: 0 0 1.1rem;
+    color: var(--muted);
+    font-size: 0.96rem;
+    line-height: 1.65;
+}
+
+.project-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    margin-top: auto;
+}
+
+/* The tags are buttons now - clicking one filters the grid to it - so they need
+   to look pressable without becoming louder than the card's own title. */
+.project-tag {
+    -webkit-appearance: none;
+    appearance: none;
+    padding: 0.32rem 0.6rem;
+    border: 1px solid rgba(130, 118, 255, 0.32);
+    border-radius: 999px;
+    background: rgba(72, 62, 190, 0.12);
+    color: #d9ddff;
+    font: inherit;
+    font-size: 0.7rem;
+    font-weight: 700;
+    line-height: 1;
+    cursor: pointer;
+    transition: color 180ms ease, background 200ms ease, border-color 200ms ease,
+                box-shadow 200ms ease, transform 160ms ease;
+}
+
+.project-tag:hover,
+.project-tag:focus-visible {
+    border-color: rgba(180, 165, 255, 0.7);
+    background: rgba(110, 95, 235, 0.3);
+    color: #fff;
+    transform: translateY(-1px);
+    box-shadow: 0 0 18px rgba(130, 118, 255, 0.3);
+}
+
+/* Project filter chips sit above the grid; the row keeps the gallery's spacing
+   but drops its bottom margin a little, since project cards carry more air. */
+.project-controls {
+    margin-bottom: 1.9rem;
+}
+
+/* Cards fading into place after a filter change - mirrors the gallery's
+   .is-sorting so both grids reflow the same way. */
+.project-card.is-sorting {
+    animation: photo-sort-in 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* A card can carry two destinations - the running thing and its source. They
+   wrap rather than squeeze, so a narrow featured card stacks them instead of
+   crushing both onto one line. */
+.project-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 1.1rem;
+    margin-top: 1rem;
+}
+
+.project-link {
+    color: var(--cyan);
+    font-size: 0.82rem;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+/* The repository, when there is a live version above it: same link, quieter,
+   so the eye lands on the thing you can actually use first. */
+.project-link.is-source {
+    color: rgba(200, 205, 235, 0.72);
+    font-weight: 600;
+}
+
+.project-link:hover {
+    text-decoration: underline;
+}
+
+.project-link.is-source:hover {
+    color: var(--cyan);
+}
+
+.telemetry-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.8rem;
+}
+
+/* ─── Containment ─────────────────────────────────────────────────────────
+   A tab carries dozens of these cards, most with a live mini-simulation
+   painting inside them. Layout and paint containment tells the browser that
+   nothing inside a card can affect anything outside it, so a canvas repaint
+   costs a card-sized invalidation instead of walking the page.
+
+   Deliberately not `content-visibility: auto`, which would be the obvious next
+   step: it applies *size* containment off-screen, so the document height would
+   be a guess until you scrolled through it. On this site scroll position drives
+   the void's dive speed and the progress bar (see pageScrollFraction), and both
+   read scrollHeight - a height that shifts underfoot would make the signature
+   interaction feel wrong. Paint containment is the part that is free.
+
+   Scoped to the two card types that actually hold a canvas. The photo tiles
+   and project cards are left alone: they lift and glow on hover, and paint
+   containment would clip that against their own box. */
+.telemetry-card,
+.equation-card {
+    contain: layout paint;
+}
+
+/* Quiet tier. Fourteen of these sit in a block on Home; at the old
+   full-card weight they read as fourteen things to consider rather than one
+   instrument panel. Flatter fill, dimmer rule, no drop shadow - the grid
+   itself becomes the object, and the numbers carry the interest. */
+.telemetry-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    padding: 1rem 1.1rem;
+    border: 1px solid var(--line-quiet);
+    border-radius: var(--radius-quiet);
+    background: var(--fill-quiet);
+    box-shadow: var(--elev-quiet);
+    overflow: hidden;
+}
+
+.t-label {
+    color: var(--muted);
+    font-size: 0.66rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    line-height: 1.35;
+    text-transform: uppercase;
+}
+
+.t-label sup {
+    margin-left: 0.15rem;
+    color: var(--cyan);
+    font-size: 0.66em;
+}
+
+.t-value {
+    color: var(--text);
+    font-family: "SFMono-Regular", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 1.4rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.1;
+    white-space: nowrap;
+}
+
+.t-value sup {
+    font-size: 0.55em;
+    vertical-align: super;
+}
+
+/* Text-valued readouts (e.g. galaxy name) - smaller and allowed to wrap */
+.t-value.t-text {
+    font-size: 1.15rem;
+    white-space: normal;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+}
+
+/* Subject chip - labels which object each readout card describes */
+.t-subject {
+    align-self: flex-start;
+    margin-bottom: 0.4rem;
+    padding: 0.12rem 0.5rem;
+    border: 1px solid currentColor;
+    border-radius: 999px;
+    font-size: 0.56rem;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    opacity: 0.9;
+}
+
+.t-subject[data-subject="M31"] { color: #ff9ecb; }
+.t-subject[data-subject="M32"] { color: #ffcf8c; }
+.t-subject[data-subject="M110"] { color: #9ec0ff; }
+
+.t-unit-row {
+    display: flex;
+    align-items: baseline;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+}
+
+.t-unit {
+    color: var(--cyan);
+    font-size: 0.72rem;
+    font-weight: 700;
+}
+
+.t-unit-name {
+    color: var(--muted);
+    font-size: 0.62rem;
+    font-style: italic;
+    opacity: 0.75;
+}
+
+.t-sim {
+    display: block;
+    width: 100%;
+    height: 46px;
+    margin-top: 0.6rem;
+    border-radius: 6px;
+    background: rgba(2, 4, 14, 0.55);
+    border: 1px solid var(--line);
+}
+
+/* Home only. 46px is a letterbox for a figure that scales off the height:
+   the tesseract came out ~38px wide in a ~290px strip, and at that size one
+   smudge looks much like another - which is half of why all fourteen read as
+   identical. The other three scenes draw flatter subjects (spirals, ray
+   diagrams, spectra) that already suit the shorter box, and there are 82 of
+   them, so they keep it. */
+#panel-home .t-sim {
+    height: 88px;
+}
+
+.t-desc {
+    margin: 0.6rem 0 0;
+    color: var(--muted);
+    font-size: 0.68rem;
+    line-height: 1.55;
+    opacity: 0.85;
+    border-top: 1px solid var(--line);
+    padding-top: 0.5rem;
+}
+
+.telemetry-sources {
+    margin-top: 1.6rem;
+    color: var(--muted);
+    font-size: 0.72rem;
+    line-height: 1.85;
+}
+
+.telemetry-sources sup {
+    margin-right: 0.15rem;
+    color: var(--cyan);
+}
+
+.telemetry-sources a {
+    color: var(--muted);
+    text-decoration: none;
+    border-bottom: 1px solid rgba(120, 223, 255, 0.28);
+    transition: color 160ms ease, border-color 160ms ease;
+}
+
+.telemetry-sources a:hover {
+    color: var(--cyan);
+    border-color: var(--cyan);
+}
+
+/* ─── Equations ─── */
+/* ─── The derivations fold ────────────────────────────────────────────────
+   Styled as a wide, quiet control rather than a native triangle: it is the
+   last thing in each scene and should read as an invitation, not a footnote. */
+.eq-fold {
+    margin-top: 0.5rem;
+}
+
+.eq-fold-summary {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    width: 100%;
+    padding: 0.95rem 1.2rem;
+    border: 1px solid var(--line-base);
+    border-radius: var(--radius-base);
+    background: var(--fill-quiet);
+    color: var(--text);
+    font-size: 0.76rem;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    list-style: none;                 /* kill the default disclosure triangle */
+    cursor: pointer;
+    transition: border-color 200ms ease, background 200ms ease, color 200ms ease;
+}
+
+.eq-fold-summary::-webkit-details-marker { display: none; }
+
+.eq-fold-summary:hover,
+.eq-fold-summary:focus-visible {
+    border-color: rgba(173, 194, 255, 0.4);
+    background: rgba(120, 140, 255, 0.09);
+}
+
+/* How many derivations are behind the fold - written in by
+   refreshEquationFolds() once the scene has built its grid. */
+.eq-fold-count:not(:empty) {
+    padding: 0.15rem 0.5rem;
+    border-radius: 999px;
+    background: rgba(173, 194, 255, 0.14);
+    color: var(--muted);
+    font-size: 0.7rem;
+    letter-spacing: 0.04em;
+}
+
+.eq-fold-arrow {
+    width: 0.5rem;
+    height: 0.5rem;
+    margin-left: auto;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    opacity: 0.7;
+    transform: rotate(45deg);
+    transition: transform 240ms ease;
+}
+
+.eq-fold[open] .eq-fold-arrow {
+    transform: rotate(-135deg);
+}
+
+.eq-fold[open] .eq-fold-summary {
+    margin-bottom: 1.4rem;
+}
+
+.equation-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.1rem;
+}
+
+.equation-card {
+    display: flex;
+    flex-direction: column;
+    padding: 1.5rem;
+    border: 1px solid var(--line-quiet);
+    border-radius: var(--radius-quiet);
+    background: var(--fill-quiet);
+    box-shadow: var(--elev-quiet);
+}
+
+.equation-name {
+    margin-bottom: 0.1rem;
+    color: var(--amber);
+    font-size: 0.7rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.equation-formula {
+    padding: 0.6rem 0 1.3rem;
+    color: #eef1ff;
+    font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+    font-size: 1.5rem;
+    line-height: 2.1;
+}
+
+.equation-formula i {
+    color: #bcd0ff;
+    font-style: italic;
+}
+
+.equation-formula sub,
+.equation-formula sup {
+    font-size: 0.66em;
+    font-style: normal;
+}
+
+.equation-formula sub {
+    /* pull the subscript tight against its variable */
+    margin-left: -0.04em;
+    vertical-align: -0.25em;
+}
+
+.eq-big-delim {
+    display: inline-block;
+    transform: scaleY(2.5);
+    transform-origin: center center;
+    vertical-align: middle;
+    margin: 0 0.06em;
+}
+
+sup.eq-quarter {
+    font-size: 0.6em;
+    letter-spacing: -0.02em;
+}
+
+.equation-vars {
+    list-style: none;
+    margin: 0 0 1rem;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    color: var(--muted);
+    font-size: 0.8rem;
+    line-height: 1.5;
+    font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+}
+
+.equation-vars li i {
+    color: #bcd0ff;
+    font-style: italic;
+}
+
+.equation-explain {
+    margin: 0 0 1.1rem;
+    color: var(--muted);
+    font-size: 0.96rem;
+    line-height: 1.7;
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.equation-source {
+    margin-top: auto;
+    color: var(--cyan);
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.equation-source:hover {
+    text-decoration: underline;
+}
+
+/* fraction layout */
+.frac {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    vertical-align: middle;
+    margin: 0 0.15rem;
+    font-size: 0.92em;
+}
+
+.frac-n {
+    padding: 0 0.45rem 0.05rem;
+}
+
+.frac-d {
+    padding: 0.08rem 0.45rem 0;
+    border-top: 1.6px solid currentColor;
+}
+
+/* radical sign + vinculum over the radicand */
+.sqrt {
+    display: inline-flex;
+    align-items: flex-start;
+}
+
+.sqrt .rad {
+    padding: 0.05rem 0.25rem 0;
+    border-top: 1.6px solid currentColor;
+}
+
+/* ─── Gallery sort controls ─── */
+.photo-controls {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.6rem 0.9rem;
+    margin: 0 0 1.6rem;
+}
+
+.photo-controls-label {
+    color: var(--amber);
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+}
+
+.photo-sort {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    padding: 0.3rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--panel-strong);
+    box-shadow: var(--shadow);
+}
+
+.photo-sort-btn {
+    -webkit-appearance: none;
+    appearance: none;
+    border: 0;
+    border-radius: 999px;
+    padding: 0.5rem 0.95rem;
+    background: transparent;
+    color: var(--muted);
+    font: inherit;
+    font-size: 0.82rem;
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: 0.01em;
+    cursor: pointer;
+    transition: color 180ms ease, background 200ms ease, box-shadow 200ms ease;
+}
+
+.photo-sort-btn:hover {
+    color: var(--text);
+}
+
+.photo-sort-btn:focus-visible {
+    outline: 2px solid rgba(150, 130, 255, 0.75);
+    outline-offset: 2px;
+}
+
+.photo-sort-btn.is-active {
+    color: #fff;
+    background: linear-gradient(135deg, rgba(107, 60, 255, 0.95), rgba(40, 78, 219, 0.9));
+    box-shadow: 0 6px 20px rgba(80, 60, 220, 0.4),
+                inset 0 0 0 1px rgba(150, 130, 255, 0.45);
+}
+
+/* ─── Tag filter chips - built from the photos' tags; cyan optics accent, so
+   they read as a distinct control from the purple Sort pills ─── */
+.photo-filter,
+.project-filter {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    align-items: center;
+}
+
+.photo-filter-chip {
+    -webkit-appearance: none;
+    appearance: none;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 0.42rem 0.85rem;
+    background: var(--panel-strong);
+    color: var(--muted);
+    font: inherit;
+    font-size: 0.78rem;
+    font-weight: 600;
+    line-height: 1;
+    cursor: pointer;
+    transition: color 180ms ease, background 200ms ease, border-color 200ms ease,
+                box-shadow 200ms ease, transform 200ms ease;
+}
+
+.photo-filter-chip:hover {
+    color: var(--text);
+    border-color: rgba(120, 223, 255, 0.5);
+    transform: translateY(-1px);
+}
+
+.photo-filter-chip:focus-visible {
+    outline: 2px solid rgba(120, 223, 255, 0.75);
+    outline-offset: 2px;
+}
+
+.photo-filter-chip.is-active {
+    color: #04121a;
+    background: linear-gradient(135deg, rgba(120, 223, 255, 0.95), rgba(78, 176, 236, 0.92));
+    border-color: transparent;
+    box-shadow: 0 6px 20px rgba(60, 180, 230, 0.35),
+                inset 0 0 0 1px rgba(165, 236, 255, 0.5);
+}
+
+/* ─── Chip overflow ───────────────────────────────────────────────────────
+   Eight projects carry thirty distinct tags between them, and the gallery
+   fifteen. Rendered flat that is three rows of identically-weighted pills
+   above the first piece of work - the filter reads as the content and the
+   content starts below the fold. The row now shows the tags that actually
+   earn their place (most-used first, see chipRowOverflow in script.js) and
+   folds the long tail behind one more chip. */
+.photo-filter-chip.is-extra {
+    display: none;
+}
+
+.photo-filter.is-expanded .photo-filter-chip.is-extra,
+.project-filter.is-expanded .photo-filter-chip.is-extra {
+    display: inline-block;
+}
+
+/* The toggle is deliberately not a chip: it is a control over the row, not a
+   value in it, so it drops the fill and reads as a link with a hit area. */
+.photo-filter-more {
+    -webkit-appearance: none;
+    appearance: none;
+    border: 1px dashed rgba(173, 194, 255, 0.28);
+    border-radius: 999px;
+    padding: 0.42rem 0.85rem;
+    background: transparent;
+    color: var(--muted);
+    font: inherit;
+    font-size: 0.78rem;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: 0.01em;
+    cursor: pointer;
+    transition: color 180ms ease, border-color 200ms ease;
+}
+
+.photo-filter-more:hover {
+    color: var(--text);
+    border-color: rgba(120, 223, 255, 0.55);
+}
+
+.photo-filter-more:focus-visible {
+    outline: 2px solid rgba(120, 223, 255, 0.75);
+    outline-offset: 2px;
+}
+
+/* Fresh tiles fade into their new slot after a re-sort (JS adds .is-sorting). */
+@keyframes photo-sort-in {
+    from { opacity: 0; transform: translateY(9px); }
+    to   { opacity: 1; transform: none; }
+}
+
+.photo-tile.is-sorting {
+    animation: photo-sort-in 420ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+.photo-grid {
+    column-count: 3;
+    column-gap: 0.85rem;
+}
+
+.photo-tile {
+    position: relative;
+    display: block;
+    width: 100%;
+    margin: 0 0 0.85rem;
+    padding: 0;
+    aspect-ratio: var(--aspect, 3 / 4);
+    break-inside: avoid;
+    -webkit-column-break-inside: avoid;
+    overflow: hidden;
+    /* No border. A photograph draws its own edge - a 1px light rule around
+       every frame put a grid of dashes over the gallery and made 36 tiles read
+       as 36 UI cards rather than 36 pictures. The ring on hover below does the
+       job the border was doing, only when it is asked for. */
+    border: 0;
+    border-radius: var(--radius-base);
+    background: var(--panel-strong);
+    box-shadow: var(--elev-base);
+    -webkit-appearance: none;
+    appearance: none;
+    text-align: left;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+    transition: transform 200ms ease, box-shadow 200ms ease;
+}
+
+.photo-tile:hover,
+.photo-tile:focus-visible {
+    transform: translateY(-3px);
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55),
+                0 0 34px rgba(120, 100, 255, 0.24),
+                inset 0 0 0 1px rgba(150, 130, 255, 0.5);
+    outline: none;
+}
+
+.photo-visual {
+    position: absolute;
+    inset: 0;
+    background:
+        linear-gradient(140deg, rgba(1, 2, 8, 0.1), rgba(4, 6, 22, 0.7)),
+        var(--photo-gradient);
+    background-position: center;
+    background-size: cover;
+}
+
+.photo-visual::after {
+    content: "";
+    position: absolute;
+    inset: 18% 0 auto;
+    height: 1px;
+    background: rgba(255, 255, 255, 0.26);
+    transform: rotate(var(--tilt));
+}
+
+/* The tile's photo, loaded via srcset from the thumbnail ladder (see
+   photoTileImage in script.js). It fills .photo-visual so the hover zoom on the
+   parent carries the image with it. */
+.photo-img {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0;
+    transition: opacity 420ms ease;
+}
+
+.photo-img.is-loaded {
+    opacity: 1;
+}
+
+/* ─── The darkroom develop ────────────────────────────────────────────────
+   A print coming up in the tray: flat, dim and soft, then finding its
+   density and its edge. The blur leads and settles first, contrast and
+   saturation follow it in - resolving a picture in that order is what makes
+   it read as developing rather than as a filter being switched off.
+
+   The undeveloped state is keyed on `.is-developing`, a class photoDarkroom
+   in script.js puts on the tile as it builds it, and takes off again once the
+   frame is both on screen and decoded. Written the other way round - blur by
+   default, cleared by a class - any failure between building a tile and
+   observing it would leave that photograph blurred forever. This way the
+   fallback is a sharp picture, and the effect is what has to be opted into.
+
+   Filter and opacity only: transform on this element belongs to the parallax
+   below, and transform on the wrapper belongs to the hover zoom. Nothing is
+   ever animated by two rules at once. */
+.photo-tile.has-image .photo-img {
+    transition:
+        opacity 420ms ease,
+        filter 1150ms cubic-bezier(0.16, 1, 0.3, 1) var(--develop-delay, 0ms);
+}
+
+.photo-tile.has-image.is-developing .photo-img {
+    filter: blur(16px) saturate(0.3) brightness(0.5) contrast(0.85);
+}
+
+/* Parallax inside the frame.
+   Each photograph drifts against its own aperture as the tile crosses the
+   viewport, so a wall of static rectangles gains depth on a scroll. Driven
+   entirely by a scroll-progress timeline - no listener, no rAF, nothing on
+   the main thread - which is also why it is wrapped in @supports: where the
+   timeline is unavailable the images simply sit still, which is exactly the
+   behaviour that was there before. The image is oversized so there is room
+   to travel without exposing an edge. */
+@supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+        .photo-tile.has-image .photo-img {
+            height: 116%;
+            top: -8%;
+            animation: photo-parallax linear both;
+            animation-timeline: view();
+            animation-range: cover 0% cover 100%;
+        }
+
+        @keyframes photo-parallax {
+            from { transform: translateY(-6.5%); }
+            to   { transform: translateY(6.5%); }
+        }
+    }
+}
+
+/* On a real photo the ::after that draws the placeholder's horizon line becomes
+   the tint that keeps the caption legible over the image - it has to sit above
+   the <img>, which a background layer no longer can. */
+.photo-tile.has-image .photo-visual::after {
+    inset: 0;
+    height: auto;
+    background: linear-gradient(140deg, rgba(1, 2, 8, 0.04), rgba(4, 6, 22, 0.52));
+    transform: none;
+}
+
+.photo-caption {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 1rem;
+    background: linear-gradient(to top, rgba(1, 2, 8, 0.94), transparent);
+}
+
+.photo-caption strong {
+    display: block;
+    margin-bottom: 0.35rem;
+    line-height: 1.3;
+}
+
+.photo-caption span {
+    color: var(--muted);
+    font-size: 0.82rem;
+}
+
+/* Tag chips overlaid on a tile. Scoped under .photo-caption so these win over the
+   generic `.photo-caption span` rule above. */
+.photo-caption .photo-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+}
+
+.photo-caption strong + .photo-tags,
+.photo-caption > span + .photo-tags {
+    margin-top: 0.55rem;
+}
+
+/* --tag-rgb is set per tile from the photo's accent colour (falls back to cyan).
+   The dark base keeps white text legible while the accent tints the pill. */
+.photo-caption .photo-tag {
+    padding: 0.22rem 0.52rem;
+    border: 1px solid rgba(var(--tag-rgb, 120, 223, 255), 0.62);
+    border-radius: 999px;
+    background:
+        linear-gradient(rgba(4, 7, 14, 0.55), rgba(4, 7, 14, 0.55)),
+        rgba(var(--tag-rgb, 120, 223, 255), 0.5);
+    color: #f2f8ff;
+    font-size: 0.66rem;
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: 0.01em;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+}
+
+/* ─── Letting the photographs be the page ─────────────────────────────────
+   Not one frame in the gallery carries a title or a caption - every tile's
+   .photo-caption is *only* its tag pills, plus the dark gradient painted
+   behind them to keep them legible. So on the one page where the pictures
+   are the design, every picture was shipping with up to four labels and a
+   scrim burned into its bottom-left corner, permanently.
+
+   The pills are already aria-hidden (the tile's aria-label carries the tags
+   for assistive tech) and the lightbox lists them again, so nothing is lost
+   by holding them back until asked. Scoped to pointers that can hover: on
+   touch there is no "asked for", so the tiles keep their labels. */
+@media (hover: hover) {
+    .photo-caption {
+        opacity: 0;
+    }
+
+    .photo-tile:hover .photo-caption,
+    .photo-tile:focus-visible .photo-caption,
+    .photo-tile:focus-within .photo-caption {
+        opacity: 1;
+    }
+}
+
+/* ─── Lightbox - full-size photo viewer ─── */
+.lightbox {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    /* Full-screen overlay, so its own controls need to clear the notch and the
+       home indicator - nothing else on the page is padding it out. */
+    padding:
+        calc(clamp(1rem, 4vw, 3.5rem) + env(safe-area-inset-top, 0px))
+        calc(clamp(1rem, 4vw, 3.5rem) + env(safe-area-inset-right, 0px))
+        calc(clamp(1rem, 4vw, 3.5rem) + env(safe-area-inset-bottom, 0px))
+        calc(clamp(1rem, 4vw, 3.5rem) + env(safe-area-inset-left, 0px));
+    background: rgba(2, 3, 10, 0.92);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 240ms ease, visibility 240ms ease;
+}
+
+.lightbox.open {
+    opacity: 1;
+    visibility: visible;
+}
+
+.lightbox-content {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(1rem, 3vw, 2.25rem);
+    max-width: min(1400px, 100%);
+    max-height: 100%;
+}
+
+.lightbox-figure {
+    margin: 0;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.lightbox-stage {
+    display: flex;
+    max-width: 100%;
+    max-height: 86vh;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    box-shadow: 0 40px 120px rgba(0, 0, 0, 0.6);
+    overflow: hidden;
+}
+
+.lightbox-stage img {
+    display: block;
+    max-width: 100%;
+    max-height: 86vh;
+    object-fit: contain;
+}
+
+.lightbox-stage.is-placeholder {
+    width: min(70vh, 90vw);
+    aspect-ratio: 3 / 2;
+    background:
+        linear-gradient(140deg, rgba(1, 2, 8, 0.1), rgba(4, 6, 22, 0.6)),
+        var(--photo-gradient, var(--panel-strong));
+    background-size: cover;
+    background-position: center;
+}
+
+/* ─── Lightbox side panel - caption, EXIF read-out, download ─── */
+.lightbox-info {
+    flex: 0 0 auto;
+    width: min(20rem, 30vw);
+    max-height: 86vh;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 1.1rem;
+    padding: 1.35rem 1.4rem;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: var(--panel-strong);
+    box-shadow: var(--shadow);
+}
+
+.lightbox-caption strong {
+    display: block;
+    font-size: 1.05rem;
+    margin-bottom: 0.25rem;
+}
+
+.lightbox-caption span {
+    color: var(--muted);
+    font-size: 0.85rem;
+}
+
+/* Lightbox tags - clickable chips that filter the gallery to the tag. */
+.lightbox-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+
+/* --tag-rgb is set on .lightbox-tags per photo (falls back to cyan). */
+.lightbox-tag {
+    -webkit-appearance: none;
+    appearance: none;
+    padding: 0.32rem 0.68rem;
+    border: 1px solid rgba(var(--tag-rgb, 120, 223, 255), 0.45);
+    border-radius: 999px;
+    background: rgba(var(--tag-rgb, 120, 223, 255), 0.12);
+    color: #f2f8ff;
+    font: inherit;
+    font-size: 0.72rem;
+    font-weight: 700;
+    line-height: 1;
+    cursor: pointer;
+    transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease,
+                box-shadow 0.2s ease;
+}
+
+.lightbox-tag:hover {
+    transform: translateY(-2px);
+    border-color: rgba(var(--tag-rgb, 120, 223, 255), 0.75);
+    background: rgba(var(--tag-rgb, 120, 223, 255), 0.22);
+    box-shadow: 0 0 16px rgba(var(--tag-rgb, 120, 223, 255), 0.35);
+}
+
+.lightbox-tag:focus-visible {
+    outline: 2px solid rgba(var(--tag-rgb, 120, 223, 255), 0.75);
+    outline-offset: 2px;
+}
+
+.lightbox-meta {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.05rem;
+}
+
+.lightbox-meta .meta-row {
+    position: relative;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1rem;
+    padding: 0.5rem 0.55rem;
+    margin: 0 -0.55rem;
+    border-radius: 7px;
+    border-top: 1px solid var(--line);
+    overflow: hidden;
+    transition: background 220ms ease;
+    /* Staggered entrance; --i is set per row in script.js. */
+    animation: lb-row-in 460ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation-delay: calc(var(--i, 0) * 45ms);
+}
+
+.lightbox-meta .meta-row:first-child {
+    border-top: none;
+}
+
+/* A ray of light sweeps across the row on hover - the optics theme in miniature. */
+.lightbox-meta .meta-row::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(105deg, transparent 22%, rgba(120, 223, 255, 0.18) 50%, transparent 78%);
+    transform: translateX(-130%);
+    transition: transform 640ms ease;
+    pointer-events: none;
+}
+
+.lightbox-meta .meta-row:hover,
+.lightbox-meta .meta-row:focus-within {
+    background: rgba(120, 223, 255, 0.06);
+}
+
+.lightbox-meta .meta-row:hover::before,
+.lightbox-meta .meta-row:focus-within::before {
+    transform: translateX(130%);
+}
+
+.lightbox-meta .meta-row:hover dt {
+    color: var(--cyan);
+}
+
+.lightbox-meta .meta-row:hover dd {
+    text-shadow: 0 0 16px rgba(120, 223, 255, 0.45);
+}
+
+.lightbox-meta dt,
+.lightbox-meta dd {
+    position: relative;
+    transition: color 220ms ease, text-shadow 220ms ease;
+}
+
+.lightbox-meta dt {
+    flex: 0 0 auto;
+    color: var(--muted);
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.lightbox-meta dd {
+    margin: 0;
+    text-align: right;
+    font-size: 0.85rem;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+}
+
+.lightbox-meta dd a {
+    color: var(--cyan);
+    text-decoration: none;
+    border-bottom: 1px solid rgba(120, 223, 255, 0.35);
+}
+
+.lightbox-meta dd a:hover,
+.lightbox-meta dd a:focus-visible {
+    border-bottom-color: var(--cyan);
+    outline: none;
+}
+
+.lightbox-downloads {
+    margin-top: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.lightbox-download {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.7rem 1rem;
+    border-radius: 9px;
+    border: 1px solid rgba(150, 130, 255, 0.4);
+    background: rgba(90, 75, 200, 0.22);
+    color: #fff;
+    font-size: 0.85rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    text-decoration: none;
+    cursor: pointer;
+    overflow: hidden;
+    transition: background 180ms ease, border-color 180ms ease, transform 180ms ease, box-shadow 180ms ease;
+}
+
+.lightbox-download svg {
+    flex: 0 0 auto;
+    transition: transform 220ms ease;
+}
+
+/* A specular glint sweeps across the button - like light off a lens barrel. */
+.lightbox-download::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 45%;
+    height: 100%;
+    background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+    transform: translateX(-220%) skewX(-18deg);
+    transition: transform 720ms ease;
+    pointer-events: none;
+}
+
+.lightbox-download:hover,
+.lightbox-download:focus-visible {
+    background: rgba(107, 60, 255, 0.4);
+    border-color: rgba(150, 130, 255, 0.75);
+    transform: translateY(-1px);
+    box-shadow: 0 10px 30px rgba(107, 60, 255, 0.35);
+    outline: none;
+}
+
+.lightbox-download:hover::after,
+.lightbox-download:focus-visible::after {
+    transform: translateX(330%) skewX(-18deg);
+}
+
+.lightbox-download:hover svg {
+    transform: translateY(2px);
+}
+
+.lightbox-download:active {
+    transform: translateY(0) scale(0.98);
+}
+
+/* ─── Resolution picker ─── */
+.lightbox-res {
+    position: relative;
+}
+
+.lightbox-res-toggle {
+    width: 100%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    padding: 0.5rem 0.9rem;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--muted);
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    cursor: pointer;
+    transition: color 160ms ease, border-color 160ms ease, background 160ms ease;
+}
+
+.lightbox-res-toggle:hover,
+.lightbox-res-toggle:focus-visible {
+    color: var(--text);
+    border-color: rgba(150, 130, 255, 0.5);
+    background: rgba(90, 75, 200, 0.12);
+    outline: none;
+}
+
+.lightbox-res-toggle svg {
+    transition: transform 200ms ease;
+}
+
+.lightbox-res-toggle[aria-expanded="true"] svg {
+    transform: rotate(180deg);
+}
+
+.lightbox-res-menu {
+    list-style: none;
+    margin: 0.4rem 0 0;
+    padding: 0.3rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+    border-radius: 9px;
+    border: 1px solid var(--line);
+    background: rgba(4, 6, 20, 0.9);
+}
+
+.lightbox-res-menu a {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: baseline;
+    gap: 0.7rem;
+    padding: 0.5rem 0.6rem;
+    border-radius: 6px;
+    text-decoration: none;
+    color: var(--text);
+    transition: background 140ms ease;
+}
+
+.lightbox-res-menu a:hover,
+.lightbox-res-menu a:focus-visible {
+    background: rgba(90, 75, 200, 0.25);
+    outline: none;
+}
+
+.lightbox-res-menu .res-label {
+    font-size: 0.82rem;
+    font-weight: 600;
+}
+
+.lightbox-res-menu .res-dims {
+    font-size: 0.74rem;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.lightbox-res-menu .res-size {
+    font-size: 0.74rem;
+    color: var(--muted);
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.lightbox-btn {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 2.9rem;
+    height: 2.9rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    border: 1px solid var(--line);
+    background: rgba(10, 9, 24, 0.7);
+    color: #fff;
+    font-size: 1.4rem;
+    line-height: 1;
+    cursor: pointer;
+    transition: background 180ms ease, border-color 180ms ease, transform 220ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 180ms ease;
+}
+
+.lightbox-btn:hover,
+.lightbox-btn:focus-visible {
+    background: rgba(90, 75, 200, 0.30);
+    border-color: rgba(150, 130, 255, 0.6);
+    outline: none;
+}
+
+.lightbox-prev { left: clamp(0.4rem, 2vw, 1.4rem); }
+.lightbox-next { right: clamp(0.4rem, 2vw, 1.4rem); }
+
+.lightbox-close {
+    top: calc(clamp(0.6rem, 2vw, 1.4rem) + env(safe-area-inset-top, 0px));
+    right: calc(clamp(0.6rem, 2vw, 1.4rem) + env(safe-area-inset-right, 0px));
+    transform: none;
+    width: 2.6rem;
+    height: 2.6rem;
+    font-size: 1.2rem;
+}
+
+/* The arrows lean the way they travel; the close button spins its X. */
+.lightbox-prev:hover,
+.lightbox-prev:focus-visible {
+    transform: translateY(-50%) translateX(-3px) scale(1.08);
+    box-shadow: 0 0 26px rgba(107, 60, 255, 0.4);
+}
+
+.lightbox-next:hover,
+.lightbox-next:focus-visible {
+    transform: translateY(-50%) translateX(3px) scale(1.08);
+    box-shadow: 0 0 26px rgba(107, 60, 255, 0.4);
+}
+
+.lightbox-close:hover,
+.lightbox-close:focus-visible {
+    transform: rotate(90deg) scale(1.08);
+    box-shadow: 0 0 26px rgba(107, 60, 255, 0.4);
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   Lightbox motion - every transition is a lens effect: racking the
+   frame into and out of focus, aperture-style scaling, drifting motion
+   blur between shots, and light sweeping across the read-out.
+   ═══════════════════════════════════════════════════════════════════ */
+.lightbox-stage {
+    transform-origin: center;
+    backface-visibility: hidden;
+}
+
+/* Opening - the frame racks into focus as the panel slides in. */
+.lightbox.is-opening .lightbox-stage {
+    animation: lb-focus-in 600ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.lightbox.is-opening .lightbox-info {
+    animation: lb-panel-in 620ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* The frame comes up like a print in the developer tray: pale, washed-out
+   and soft at first, then colour saturates as the focus racks in. */
+@keyframes lb-focus-in {
+    0%   { opacity: 0; transform: scale(0.8);  filter: blur(24px) saturate(0.1) brightness(1.35) contrast(0.82); }
+    55%  { opacity: 1; filter: blur(7px) saturate(0.55) brightness(1.12) contrast(0.94); }
+    100% { opacity: 1; transform: scale(1);    filter: blur(0) saturate(1) brightness(1) contrast(1); }
+}
+
+@keyframes lb-panel-in {
+    0%   { opacity: 0; transform: translateX(30px); }
+    100% { opacity: 1; transform: translateX(0); }
+}
+
+/* Closing - defocus and fall away while the backdrop clears. */
+.lightbox.is-closing {
+    animation: lb-box-out 300ms ease forwards;
+}
+
+.lightbox.is-closing .lightbox-stage {
+    animation: lb-focus-out 300ms ease-in both;
+}
+
+.lightbox.is-closing .lightbox-info {
+    animation: lb-panel-out 280ms ease-in both;
+}
+
+@keyframes lb-box-out { to { opacity: 0; } }
+
+@keyframes lb-focus-out {
+    0%   { opacity: 1; transform: scale(1);   filter: blur(0); }
+    100% { opacity: 0; transform: scale(0.9); filter: blur(18px); }
+}
+
+@keyframes lb-panel-out {
+    0%   { opacity: 1; transform: translateX(0); }
+    100% { opacity: 0; transform: translateX(26px); }
+}
+
+/* Navigating - the current frame drifts off and defocuses; the next racks
+   in from the opposite side with a whiff of motion blur. */
+.lightbox-stage.rack-out-next { animation: lb-out-left  180ms ease-in forwards; }
+.lightbox-stage.rack-out-prev { animation: lb-out-right 180ms ease-in forwards; }
+.lightbox-stage.rack-in-next  { animation: lb-in-right  380ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+.lightbox-stage.rack-in-prev  { animation: lb-in-left   380ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+
+@keyframes lb-out-left {
+    0%   { opacity: 1; transform: translateX(0) scale(1);      filter: blur(0); }
+    100% { opacity: 0; transform: translateX(-8%) scale(0.93); filter: blur(20px); }
+}
+
+@keyframes lb-out-right {
+    0%   { opacity: 1; transform: translateX(0) scale(1);      filter: blur(0); }
+    100% { opacity: 0; transform: translateX(8%) scale(0.93);  filter: blur(20px); }
+}
+
+@keyframes lb-in-right {
+    0%   { opacity: 0; transform: translateX(9%) scale(0.96);   filter: blur(18px); }
+    100% { opacity: 1; transform: translateX(0) scale(1);       filter: blur(0); }
+}
+
+@keyframes lb-in-left {
+    0%   { opacity: 0; transform: translateX(-9%) scale(0.96);  filter: blur(18px); }
+    100% { opacity: 1; transform: translateX(0) scale(1);       filter: blur(0); }
+}
+
+/* Each EXIF row develops in like a print coming up in the tray. */
+@keyframes lb-row-in {
+    0%   { opacity: 0; transform: translateX(16px); }
+    100% { opacity: 1; transform: translateX(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lightbox.is-opening .lightbox-stage,
+    .lightbox.is-opening .lightbox-info,
+    .lightbox.is-closing,
+    .lightbox.is-closing .lightbox-stage,
+    .lightbox.is-closing .lightbox-info,
+    .lightbox-stage.rack-out-next,
+    .lightbox-stage.rack-out-prev,
+    .lightbox-stage.rack-in-next,
+    .lightbox-stage.rack-in-prev,
+    .lightbox-meta .meta-row,
+    .photo-tile.is-sorting {
+        animation: none !important;
+    }
+
+    .lightbox-meta .meta-row::before,
+    .lightbox-download::after {
+        display: none;
+    }
+}
+
+/* Below this width the side panel no longer fits beside the frame, so stack it
+   under the photo and let the whole viewer scroll as one column. */
+@media (max-width: 900px) {
+    .lightbox {
+        align-items: flex-start;
+        overflow-y: auto;
+    }
+
+    .lightbox-content {
+        flex-direction: column;
+        gap: 1rem;
+        max-height: none;
+    }
+
+    .lightbox-stage,
+    .lightbox-stage img {
+        max-height: 62vh;
+    }
+
+    .lightbox-info {
+        width: min(30rem, 100%);
+        max-height: none;
+        overflow: visible;
+    }
+}
+
+.reveal {
+    opacity: 0;
+    transform: translateY(24px);
+    transition: opacity 560ms ease, transform 560ms ease;
+}
+
+.reveal.visible,
+.tab-panel.active .reveal {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+@keyframes panel-in {
+    from {
+        opacity: 0;
+        transform: translateY(12px) scale(0.995);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes warp-in {
+    from {
+        opacity: 0;
+        transform: scale(1.06);
+        filter: blur(6px);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1);
+        filter: blur(0);
+    }
+}
+
+@keyframes signal-in {
+    0% {
+        opacity: 0;
+        transform: translateY(10px);
+        filter: blur(5px) brightness(1.3);
+        clip-path: inset(0 0 100% 0);
+    }
+    45% {
+        clip-path: inset(0 0 0 0);
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0);
+        filter: blur(0) brightness(1);
+        clip-path: inset(0 0 0 0);
+    }
+}
+
+/* Full-screen overlay for the gravitational-implosion transition */
+#transition-fx {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 9;
+    pointer-events: none;
+    opacity: 0;
+    mix-blend-mode: screen;
+}
+
+/* Returning from the galaxy to the black hole - a gravitational collapse inward:
+   content rushes in from far, swirls with frame-dragging, and settles. */
+.tab-panel[data-panel="home"].gravity-in {
+    animation: gravity-in 1000ms cubic-bezier(0.19, 1, 0.22, 1) both;
+}
+
+/* Returning to Home from Photography - a rack focus: the lattice and the
+   content resolve from soft defocus to sharp as the exposure clears. */
+body.photo-arrive #spacetime-canvas {
+    animation: rack-focus 860ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+body.photo-arrive #panel-home {
+    animation: rack-focus-content 860ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+body.photo-arrive::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 8;
+    pointer-events: none;
+    background: radial-gradient(circle at 52% 44%, rgba(190, 215, 255, 0.5), rgba(140, 190, 255, 0.12) 34%, transparent 62%);
+    animation: warm-clear 860ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes rack-focus {
+    0% { filter: blur(15px) brightness(1.3); transform: scale(1.05); }
+    100% { filter: blur(0) brightness(1); transform: scale(1); }
+}
+
+@keyframes rack-focus-content {
+    0% { opacity: 0; transform: scale(1.07); filter: blur(13px) brightness(1.35); }
+    60% { opacity: 1; }
+    100% { opacity: 1; transform: scale(1); filter: blur(0) brightness(1); }
+}
+
+@keyframes warm-clear {
+    0% { opacity: 1; }
+    100% { opacity: 0; }
+}
+
+@keyframes gravity-in {
+    0% {
+        opacity: 0;
+        transform: scale(1.22) rotate(2.2deg);
+        filter: blur(11px);
+    }
+    55% {
+        opacity: 1;
+        filter: blur(0.5px);
+    }
+    100% {
+        opacity: 1;
+        transform: scale(1) rotate(0);
+        filter: blur(0);
+    }
+}
+
+/* Entering Photography fires like a camera - the frame focuses in from blur
+   with a brief exposure, while an aperture iris opens over it (see #lens-fx). */
+.tab-panel[data-panel="lens"].active {
+    animation: lens-in 820ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes lens-in {
+    0% {
+        opacity: 0;
+        transform: scale(1.03);
+        filter: blur(10px) brightness(1.5);
+    }
+    55% {
+        opacity: 1;
+        filter: blur(0.4px) brightness(1.08);
+    }
+    100% {
+        opacity: 1;
+        transform: scale(1);
+        filter: blur(0) brightness(1);
+    }
+}
+
+/* Full-screen overlay for the aperture-iris reveal - dark blades that open */
+#lens-fx {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 9;
+    pointer-events: none;
+    opacity: 0;
+}
+
+/* Full-screen overlay for the contact-tab signal-acquisition transition */
+#signal-fx {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 9;
+    pointer-events: none;
+    opacity: 0;
+}
+
+/* ─── Scene hint - a small pill telling visitors each simulation is a toy ─── */
+.scene-hint {
+    position: fixed;
+    left: 50%;
+    /* Clear of the iPhone home indicator as well as the screen edge. */
+    bottom: calc(clamp(1.2rem, 4vh, 2.6rem) + env(safe-area-inset-bottom, 0px));
+    z-index: 8;
+    /* The hint is a fixed pill, so overflowing it does not create a scrollbar -
+       it just runs off both edges of a phone unnoticed. Cap it to the viewport
+       and let the longer scene hints wrap rather than spill. */
+    max-width: min(92vw, 34rem);
+    box-sizing: border-box;
+    padding: 0.5rem 0.95rem;
+    border: 1px solid rgba(190, 230, 255, 0.16);
+    border-radius: 999px;
+    background: rgba(6, 8, 20, 0.72);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    font-size: 0.64rem;
+    font-weight: 800;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    text-align: center;
+    white-space: nowrap;
+    opacity: 0;
+    transform: translate(-50%, 8px);
+    pointer-events: none;
+    transition: opacity 480ms ease, transform 480ms ease;
+}
+
+.scene-hint.visible {
+    opacity: 1;
+    transform: translate(-50%, 0);
+}
+
+/* The pill is fixed to the bottom of the viewport and tells you how to play
+   with the *backdrop*. Once you have scrolled into the content it is no longer
+   a hint about anything on screen - it is a lozenge parked on top of whatever
+   card happens to be down there, and it was landing squarely across card copy
+   and the new void-break lines. It belongs to the first screen. Set by the
+   scroll handler in initSceneHints; later than .visible so it wins. */
+.scene-hint.is-parked {
+    opacity: 0;
+    transform: translate(-50%, 8px);
+}
+
+.scene-hint::before {
+    content: "";
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    margin-right: 0.55rem;
+    border-radius: 50%;
+    background: currentColor;
+    vertical-align: 1px;
+    animation: hint-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes hint-pulse {
+    0%, 100% { opacity: 0.35; }
+    50% { opacity: 1; }
+}
+
+.scene-hint[data-scene="home"] { color: #9fd8ff; }
+.scene-hint[data-scene="galaxy"] { color: #ff9ecb; }
+.scene-hint[data-scene="lens"] { color: #a99bff; }
+.scene-hint[data-scene="contact"] { color: #5ce1e6; }
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 1ms !important;
+        transition-duration: 1ms !important;
+    }
+}
+
+/* ─── Small laptops and tablet landscape ───────────────────────────────────
+   The layout used to run its full desktop grid all the way down to 1020px and
+   then collapse everything at once. Four telemetry columns are already tight
+   at 1180px - the numbers wrap before their labels do - so step them down one
+   column here rather than waiting for the cliff. */
+@media (max-width: 1280px) {
+    .telemetry-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .hero {
+        grid-template-columns: minmax(0, 1fr) minmax(13rem, 19rem);
+        gap: clamp(1.5rem, 4vw, 3.5rem);
+    }
+}
+
+@media (max-width: 1020px) {
+    .site-header {
+        align-items: flex-start;
+    }
+
+    .main-nav {
+        flex-wrap: wrap;
+        max-width: 39rem;
+    }
+
+    /* h1/h2/.panel-title all clamp against the viewport now, so the old
+       fixed step-downs at this and the two narrower breakpoints would only
+       fight the clamp. Layout still collapses here; type takes care of itself. */
+    .hero,
+    .resume-layout {
+        grid-template-columns: 1fr;
+    }
+
+    .orbit-readout {
+        align-self: start;
+        max-width: 28rem;
+    }
+
+    .feature-grid {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .telemetry-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .equation-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .photo-grid {
+        column-count: 2;
+    }
+}
+
+/* Project cards carry a title, a line of copy and a row of tech tags - they
+   read well at half of a tablet's width and look stranded at full width, so
+   they hold two columns down to the phone breakpoint rather than collapsing
+   with everything else at 1020px. */
+@media (max-width: 780px) {
+    .project-grid {
+        grid-template-columns: 1fr;
+    }
+
+    /* One column means the featured card has no extra width to earn its
+       side-by-side layout - stack it like the rest, keeping only its taller
+       plate and larger title. */
+    .project-card.is-featured {
+        flex-direction: column;
+    }
+
+    .project-card.is-featured .project-plate {
+        flex: 0 0 auto;
+        height: 8.5rem;
+        border-radius: calc(var(--radius-raised) - 1px) calc(var(--radius-raised) - 1px) 0 0;
+        border-right: 0;
+        border-bottom: 1px solid hsl(var(--accent-h, 300) 70% 60% / 0.22);
+    }
+
+    .project-card.is-featured .project-body {
+        padding: 1.6rem 1.5rem;
+    }
+}
+
+@media (max-width: 680px) {
+    .site-header {
+        position: fixed;
+        align-items: center;
+        gap: 0.5rem;
+        padding:
+            calc(0.65rem + env(safe-area-inset-top, 0px))
+            calc(0.7rem + env(safe-area-inset-right, 0px))
+            0.65rem
+            calc(0.7rem + env(safe-area-inset-left, 0px));
+    }
+
+    /* The longer hints ("drag to steer - scroll to dive - tap to fold space")
+       cannot fit one phone-width line. Let them wrap onto two, and drop the
+       pill radius to a rounded rect so a two-line box still looks deliberate. */
+    .scene-hint {
+        white-space: normal;
+        border-radius: 14px;
+        letter-spacing: 0.1em;
+        line-height: 1.5;
+    }
+
+    .logo {
+        width: 2.5rem;
+        height: 2.5rem;
+    }
+
+    /* Single tidy row: the logo keeps its size and the four tabs share the
+       remaining width evenly instead of wrapping "Contact" onto a 2nd line. */
+    .main-nav {
+        flex: 1 1 auto;
+        flex-wrap: nowrap;
+        justify-content: space-between;
+        gap: 0.15rem;
+        max-width: none;
+    }
+
+    /* 0.6rem here (and 0.54rem at the next breakpoint down) put the primary
+       navigation at 8-9px - smaller than the tag chips, smaller than the
+       footnotes, and the smallest type anywhere on the site, on the one device
+       where reading is hardest. The four labels still fit at a legible size;
+       what has to give is the padding between them, not the type. */
+    /* 0.6rem here (and 0.54rem at the next breakpoint down) put the primary
+       navigation at 8-9px - smaller than the tag chips, smaller than the
+       footnotes, and the smallest type anywhere on the site, on the one device
+       where reading is hardest.
+
+       Fluid rather than a second fixed step, because the four labels are a
+       fixed rem width and the header is a viewport width: any single value
+       either wastes room at 430px or overflows at 320px. 3vw tracks the header
+       between those, and the floor keeps it legible on the narrowest phone
+       still worth supporting. */
+    .main-nav .tab-trigger {
+        min-height: 2.6rem;
+        padding: 0.5rem 0.34rem;
+        font-size: clamp(0.66rem, 3vw, 0.74rem);
+        letter-spacing: 0;
+    }
+
+    .tab-shell {
+        padding: 6.9rem 0.8rem 0.8rem;
+    }
+
+    .tab-panel {
+        padding: 1rem;
+    }
+
+    .hero {
+        padding: 6.5rem 1.1rem 3rem;
+        gap: 2.5rem;
+    }
+
+    /* Set the shared tokens rather than .home-stack's padding directly, or the
+       section scrims would bleed to the wrong width and stop short of the
+       screen edge. */
+    :root {
+        --stack-pad-x: 1.1rem;
+        --stack-gap: 3rem;
+        --section-bleed: 1.1rem;
+    }
+
+    .home-stack {
+        padding-top: 2.5rem;
+        padding-bottom: 4rem;
+    }
+
+    .t-value {
+        font-size: 1.15rem;
+    }
+
+    .equation-formula {
+        font-size: 1.3rem;
+    }
+
+    h1 {
+        line-height: 0.86;
+    }
+
+    /* .feature-grid is a grid container, so `column-count` never applied to it
+       and the accomplishment cards stayed two-up on a phone. It needs its own
+       track declaration; only .photo-grid is a real multi-column layout. */
+    .feature-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .photo-grid {
+        column-count: 1;
+    }
+
+    .button {
+        width: 100%;
+    }
+}
+
+/* ─── Small phones (iPhone SE, older Androids, ~320-380px) ─────────────────
+   The 680px pass is tuned for a 390px phone; at 320px the same type and the
+   four-tab nav both run out of room. Nothing here changes the layout - it
+   just lets the same design breathe on a third less width. */
+@media (max-width: 380px) {
+    /* Below the clamps' lower bounds the display type is still too big for a
+       320px screen, so this is the one breakpoint that still overrides it. */
+    :root {
+        --step-display: 3rem;
+        --step-title: 2.5rem;
+        --step-section: 1.85rem;
+        --step-lead: 1.12rem;
+    }
+
+    .eyebrow {
+        font-size: 0.6rem;
+        letter-spacing: 0.14em;
+    }
+
+    /* Padding, not type: the size is already fluid from the rule above, and
+       the tap targets keep their full 2.6rem height either way. */
+    .main-nav .tab-trigger {
+        padding: 0.5rem 0.14rem;
+    }
+
+    .logo {
+        width: 2.2rem;
+        height: 2.2rem;
+        font-size: 0.85rem;
+    }
+
+    .hero,
+    .panel-body {
+        padding-left: 0.9rem;
+        padding-right: 0.9rem;
+    }
+
+    /* Two readouts per row is unreadable at this width - the value and its
+       unit wrap apart. One card per row keeps each number whole. */
+    .telemetry-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .scene-hint {
+        font-size: 0.58rem;
+        letter-spacing: 0.06em;
+    }
+}
+
+/* ─── Increased contrast ───────────────────────────────────────────────────
+   The whole design reads text over a live simulation through translucent
+   panels. That is the point of it, but for a visitor who has asked their OS
+   for more contrast it is the wrong answer: make the panels opaque, drop the
+   glows that soften edges, and take the muted greys up to full strength. */
+@media (prefers-contrast: more) {
+    :root {
+        --muted: #d5dcf2;
+        --line: rgba(210, 226, 255, 0.55);
+    }
+
+    .telemetry-card,
+    .equation-card,
+    .accomplishment-card,
+    .project-card,
+    .timeline-item,
+    .orbit-readout,
+    .lightbox-info,
+    .cmdk-panel,
+    .scene-hint,
+    .merger-console,
+    .transmit-console,
+    .iss-hud {
+        background: #05070f;
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+        border-color: var(--line);
+        box-shadow: none;
+    }
+
+    .site-header {
+        background: #05070f;
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+        border-bottom: 1px solid var(--line);
+    }
+
+    /* The hero sits directly on the lattice; give it a solid bed to sit on. */
+    .hero {
+        background: linear-gradient(90deg, #05070f 0%, #05070f 46%, rgba(5, 7, 15, 0.86) 72%, rgba(5, 7, 15, 0.6) 100%);
+    }
+
+    h1,
+    h2,
+    .panel-title {
+        text-shadow: none;
+    }
+
+    /* The project plate is a decorative wash; at this setting it is only a
+       low-contrast field behind a mark, so flatten it and let the initials
+       carry full weight. */
+    .project-plate {
+        background: #0b0f1c;
+    }
+
+    .project-plate::before { display: none; }
+
+    .project-plate-mark { color: #eaf0ff; }
+
+    /* Section scrims go fully opaque - the point of this mode is that text is
+       not competing with a live simulation behind it. */
+    .home-section::before {
+        background: #05070f;
+        /* ...and the sideways feather comes off with it. Masking the right-hand
+           end of an opaque scrim away would put the simulation straight back
+           behind the copy, which is the one thing this mode exists to prevent. */
+        -webkit-mask-image: none;
+        mask-image: none;
+    }
+
+    /* The sub-page heroes sit directly on their scene, exactly as .hero does
+       above; give them the same solid bed and drop the soft pool, which at this
+       setting is a blurred gradient doing almost nothing. */
+    .panel-hero {
+        background: linear-gradient(90deg, #05070f 0%, #05070f 46%, rgba(5, 7, 15, 0.86) 72%, rgba(5, 7, 15, 0.6) 100%);
+    }
+
+    .panel-hero-inner::after { display: none; }
+}
+
+/* ─── Windows High Contrast / forced colours ───────────────────────────────
+   Forced-colors mode replaces every colour we set with the user's own palette
+   but leaves background *images* alone - so the gradients and glows would
+   survive as noise under text that is now system-coloured. Strip them, and
+   hide the simulations outright: they are decorative canvases that forced
+   colours cannot render meaningfully. */
+@media (forced-colors: active) {
+    #spacetime-canvas,
+    #galaxy-canvas,
+    #lens-canvas,
+    #array-canvas,
+    #realsky-canvas,
+    .starfield,
+    .home-aura,
+    #scene-transition,
+    #transition-fx,
+    .scene-hint {
+        display: none !important;
+    }
+
+    body::before,
+    body::after,
+    .hero,
+    .home-section::before,
+    .panel-hero-inner::after,
+    .project-plate,
+    .project-plate::before {
+        background: none !important;
+    }
+
+    .telemetry-card,
+    .equation-card,
+    .accomplishment-card,
+    .project-card,
+    .timeline-item,
+    .orbit-readout,
+    .lightbox,
+    .lightbox-info,
+    .cmdk-panel,
+    .site-header {
+        background: Canvas !important;
+        border: 1px solid CanvasText;
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+        box-shadow: none;
+    }
+
+    /* Gradient-clipped headings render as invisible text when the fill is
+       forced; hand them back to the system colour. */
+    h1 span,
+    h2,
+    .panel-title {
+        -webkit-text-fill-color: CanvasText;
+        background: none !important;
+        text-shadow: none;
+    }
+
+    /* The active tab is signalled only by colour and glow otherwise. */
+    .main-nav .tab-trigger.active {
+        outline: 2px solid Highlight;
+        outline-offset: -2px;
+    }
+}
+
+/* Touch devices have no true hover, so a tap otherwise leaves an element
+   frozen in its raised hover state until you tap elsewhere. Neutralise the
+   "lift" transforms there; colour/active feedback still applies. */
+@media (hover: none) {
+    .button:hover,
+    .contact-links .button:hover,
+    .main-nav .tab-trigger:hover {
+        transform: none;
+    }
+}
+
+/* ════════════════════════════════════════════════════════════════════════
+   PER-PAGE MOTION - scroll choreography, a themed progress line, and hover
+   signatures unique to each tab's physics.
+   ════════════════════════════════════════════════════════════════════════ */
+
+/* ─── Scroll-reveal: hidden until the observer plays a per-panel entrance ─── */
+.sr { opacity: 0; }
+
+/* Home / black hole - content is drawn up from below and settles inward. */
+#panel-home .sr.sr-in {
+    animation: sr-home 0.85s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes sr-home {
+    0%   { opacity: 0; transform: translateY(46px) scale(0.96); }
+    100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* Projects / galaxy - content warps in from a slight spiral and un-blurs. */
+#panel-galaxy .sr.sr-in {
+    animation: sr-galaxy 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes sr-galaxy {
+    0%   { opacity: 0; transform: translateY(34px) scale(0.9) rotate(2.6deg); filter: blur(6px); }
+    60%  { opacity: 1; filter: blur(0); }
+    100% { opacity: 1; transform: translateY(0) scale(1) rotate(0); filter: blur(0); }
+}
+
+/* Photography / lens - content racks from soft defocus into a sharp exposure. */
+#panel-lens .sr.sr-in {
+    animation: sr-photo 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes sr-photo {
+    0%   { opacity: 0; transform: scale(1.06); filter: blur(13px) brightness(1.5); }
+    55%  { opacity: 1; }
+    100% { opacity: 1; transform: scale(1); filter: blur(0) brightness(1); }
+}
+
+/* Contact / signal array - content sweeps in laterally like an incoming pulse. */
+#panel-contact .sr.sr-in {
+    animation: sr-contact 0.8s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes sr-contact {
+    0%   { opacity: 0; transform: translateX(-32px); }
+    100% { opacity: 1; transform: translateX(0); }
+}
+
+/* ─── Top scroll-progress line - hue breathes with the active tab's palette ─── */
+#scroll-progress {
+    position: fixed;
+    top: 0;
+    left: 0;
+    height: 3px;
+    width: 100%;
+    z-index: 11;
+    pointer-events: none;
+    transform: scaleX(0);
+    transform-origin: left center;
+    background: linear-gradient(90deg,
+        hsl(var(--sb-hue) 92% 64%),
+        hsl(calc(var(--sb-hue) + 55) 92% 60%));
+    box-shadow: 0 0 14px hsl(var(--sb-hue) 92% 60% / 0.6);
+    transition: transform 0.12s linear;
+}
+
+/* ─── Living titles - light flows through the gradient letterforms ─── */
+@keyframes title-shimmer {
+    0%   { background-position: 0% 50%; }
+    100% { background-position: 220% 50%; }
+}
+h1 span:last-child,
+#panel-galaxy .panel-title,
+#panel-lens .panel-title,
+#panel-contact .panel-title,
+#panel-galaxy .section-heading h2 {
+    background-size: 220% 100%;
+    animation: title-shimmer 9s linear infinite;
+}
+
+/* ─── Universal light-sheen sweep across readout cards on hover ─── */
+.telemetry-card { position: relative; }
+.telemetry-card::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(115deg, transparent 32%, rgba(255, 255, 255, 0.16) 48%, transparent 64%);
+    transform: translateX(-130%);
+    transition: transform 0.85s ease;
+}
+.telemetry-card:hover::after { transform: translateX(130%); }
+
+/* ─── Projects / galaxy - a rotating aurora rim ignites around hovered cards ─── */
+@property --aurora-ang {
+    syntax: "<angle>";
+    inherits: false;
+    initial-value: 0deg;
+}
+.project-card { position: relative; isolation: isolate; }
+.project-card::before {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    z-index: -1;
+    border-radius: inherit;
+    padding: 1.4px;
+    background: conic-gradient(from var(--aurora-ang),
+        #ffb361, #ff5f8f, #c76bff, #6db3ff, #ffb361);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+            mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+            mask-composite: exclude;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    pointer-events: none;
+}
+.project-card:hover::before {
+    opacity: 0.95;
+    animation: aurora-spin 4s linear infinite;
+}
+@keyframes aurora-spin {
+    to { --aurora-ang: 360deg; }
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   "Lens loaded from a real frame" bar - sits above the optics readout
+   whenever a photo's EXIF is driving it instead of the simulation.
+   ═══════════════════════════════════════════════════════════════════ */
+.lens-source {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+    margin: 0 0 1.75rem;
+    padding: 0.9rem 1rem;
+    border: 1px solid rgba(150, 130, 255, 0.34);
+    border-radius: 10px;
+    background: linear-gradient(120deg, rgba(28, 22, 66, 0.72), rgba(10, 8, 26, 0.62));
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.4), inset 0 0 30px rgba(120, 100, 255, 0.08);
+}
+
+/* The loaded frame itself - enough to recognise which photo the numbers describe. */
+.lens-source-thumb {
+    flex: 0 0 auto;
+    width: 3.25rem;
+    height: 3.25rem;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    object-fit: cover;
+}
+
+.lens-source-text {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 0.2rem;
+    min-width: 0;
+}
+
+.lens-source-label {
+    color: #9d8cff;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+}
+
+.lens-source-text strong {
+    font-size: 0.98rem;
+    line-height: 1.35;
+}
+
+.lens-source-note {
+    color: var(--muted);
+    font-size: 0.78rem;
+    line-height: 1.45;
+}
+
+.lens-source-reset {
+    flex: 0 0 auto;
+    padding: 0.5rem 0.85rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--text);
+    font: inherit;
+    font-size: 0.8rem;
+    cursor: pointer;
+    transition: border-color 200ms ease, background 200ms ease;
+}
+
+.lens-source-reset:hover,
+.lens-source-reset:focus-visible {
+    border-color: rgba(150, 130, 255, 0.6);
+    background: rgba(150, 130, 255, 0.14);
+    outline: none;
+}
+
+@media (max-width: 680px) {
+    .lens-source {
+        flex-wrap: wrap;
+    }
+    .lens-source-reset {
+        width: 100%;
+    }
+}
+
+/* ─── "Compute this frame's optics" - the lightbox's way into the readout ─── */
+.lightbox-optics {
+    display: inline-flex;
+    gap: 0.5rem;
+    align-items: center;
+    align-self: flex-start;
+    margin: 0.35rem 0 0.15rem;
+    padding: 0.6rem 0.95rem;
+    border: 1px solid rgba(150, 130, 255, 0.42);
+    border-radius: 999px;
+    background: rgba(150, 130, 255, 0.1);
+    color: var(--text);
+    font: inherit;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: border-color 200ms ease, background 200ms ease, transform 200ms ease;
+}
+
+.lightbox-optics:hover,
+.lightbox-optics:focus-visible {
+    border-color: rgba(170, 150, 255, 0.85);
+    background: rgba(150, 130, 255, 0.22);
+    transform: translateY(-1px);
+    outline: none;
+}
+
+/* Quieter than .lightbox-optics on purpose. Computing a frame's real optics is
+   the thing worth discovering in here; copying a link is plumbing, and should
+   sit a rung below it rather than compete. Hence a hairline and no fill until
+   it is reached for. */
+.lightbox-share {
+    display: inline-flex;
+    gap: 0.5rem;
+    align-items: center;
+    align-self: flex-start;
+    max-width: 100%;
+    margin: 0.35rem 0 0.15rem;
+    padding: 0.55rem 0.9rem;
+    border: 1px solid var(--line-base);
+    border-radius: 999px;
+    background: none;
+    color: var(--muted);
+    font: inherit;
+    font-size: 0.8rem;
+    cursor: pointer;
+    transition: border-color 200ms ease, background 200ms ease, color 200ms ease;
+}
+
+.lightbox-share svg { flex: none; }
+
+/* The fallback path drops the whole URL in here for the visitor to copy by
+   hand, and a long file name must not stretch the panel. */
+.lightbox-share-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.lightbox-share:hover,
+.lightbox-share:focus-visible {
+    border-color: rgba(150, 130, 255, 0.6);
+    background: rgba(150, 130, 255, 0.12);
+    color: var(--text);
+    outline: none;
+}
+
+/* ─── Photography / lens - Ken-Burns zoom plus a sensor-line sweep on hover ─── */
+.photo-tile .photo-visual {
+    transition: transform 0.7s cubic-bezier(0.16, 1, 0.3, 1), filter 0.6s ease;
+}
+.photo-tile:hover .photo-visual,
+.photo-tile:focus-visible .photo-visual {
+    transform: scale(1.07);
+    filter: saturate(1.16) contrast(1.05);
+}
+.photo-visual::after {
+    transition: transform 0.85s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.85s ease;
+}
+/* Placeholder tiles only: on a real photo ::after is the caption tint, not the
+   horizon line, and sweeping it away would strip the tint on hover. */
+.photo-tile:not(.has-image):hover .photo-visual::after,
+.photo-tile:not(.has-image):focus-visible .photo-visual::after {
+    transform: rotate(var(--tilt)) translateY(70vh);
+    opacity: 0;
+}
+/* Comes after the hover-reveal rule above, so it has to carry the opacity
+   transition too - a bare `transition: transform` here would drop it and the
+   caption would snap in rather than fade. */
+.photo-caption {
+    transform: translateY(0);
+    transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1), opacity 320ms ease;
+}
+.photo-tile:hover .photo-caption,
+.photo-tile:focus-visible .photo-caption {
+    transform: translateY(-4px);
+}
+
+/* ─── Contact / signal array - buttons emit an expanding signal ring ─── */
+.contact-links .button { position: relative; }
+.contact-links .button::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    border: 1px solid currentColor;
+    opacity: 0;
+    pointer-events: none;
+}
+.contact-links .button:hover::after,
+.contact-links .button:focus-visible::after {
+    animation: signal-ping 1.1s ease-out infinite;
+}
+@keyframes signal-ping {
+    0%   { opacity: 0.5; transform: scale(1); }
+    100% { opacity: 0; transform: scale(1.28); }
+}
+
+/* ─── Chip micro-interactions - tags lift and glow in their tab's colour ─── */
+.skill-tag,
+.project-tag {
+    transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+}
+.skill-tag:hover {
+    transform: translateY(-2px);
+    border-color: rgba(130, 190, 255, 0.6);
+    box-shadow: 0 0 16px rgba(120, 150, 255, 0.3);
+}
+.project-tag:hover {
+    transform: translateY(-2px);
+    border-color: rgba(255, 122, 180, 0.6);
+    box-shadow: 0 0 16px rgba(255, 90, 160, 0.3);
+}
+
+/* ─── Nav tabs - a light bar wipes under the hovered tab ─── */
+.main-nav .tab-trigger { position: relative; overflow: hidden; }
+.main-nav .tab-trigger::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, currentColor, transparent);
+    transform: scaleX(0);
+    transform-origin: left center;
+    opacity: 0;
+    transition: transform 0.3s ease, opacity 0.3s ease;
+}
+.main-nav .tab-trigger:hover::after,
+.main-nav .tab-trigger:focus-visible::after {
+    transform: scaleX(1);
+    opacity: 0.7;
+}
+
+/* Honour reduced-motion: no looping shimmer/rings, no hidden reveal state. */
+@media (prefers-reduced-motion: reduce) {
+    .sr { opacity: 1; }
+    h1 span:last-child,
+    #panel-galaxy .panel-title,
+    #panel-lens .panel-title,
+    #panel-contact .panel-title,
+    #panel-galaxy .section-heading h2 { animation: none; }
+    .project-card:hover::before { animation: none; }
+    .project-card:hover .project-plate,
+    .project-card:hover .project-plate::before { transform: none; }
+    .contact-links .button:hover::after,
+    .contact-links .button:focus-visible::after { animation: none; }
+    .scene-hint::before { animation: none; }
+    /* Lazy-loaded tiles still need to become visible - drop the fade, not the
+       end state, or the gallery would stay blank. */
+    .photo-img { transition: none; }
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   Ethereal "ghost" theme — Home
+   A spectral wash over the warped-spacetime lattice: a slow-drifting
+   aurora of pale light, frosted glass panes that the lattice glows
+   through, and luminous halos on the type. Scoped to Home; every
+   animation is disabled under prefers-reduced-motion (see below).
+   ═══════════════════════════════════════════════════════════════════ */
+
+/* Drifting aurora — sits above the lattice, below content, and *adds*
+   light (screen blend) so it reads as luminous mist, not a grey haze. */
+.home-aura {
+    position: fixed;
+    inset: -12%;
+    z-index: -1;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 1000ms ease;
+    mix-blend-mode: screen;
+    filter: blur(14px);
+    background:
+        radial-gradient(36% 40% at 20% 28%, rgba(150, 225, 255, 0.11), transparent 70%),
+        radial-gradient(34% 40% at 80% 60%, rgba(140, 165, 255, 0.10), transparent 70%),
+        radial-gradient(46% 52% at 58% 16%, rgba(198, 236, 255, 0.06), transparent 72%),
+        radial-gradient(40% 46% at 34% 82%, rgba(120, 235, 205, 0.05), transparent 74%);
+    /* transform-only drift keeps it on the compositor (cheap over the sim) */
+    animation: ghost-drift 46s ease-in-out infinite alternate;
+    will-change: transform;
+}
+
+body[data-active-tab="home"] .home-aura { opacity: 1; }
+
+@keyframes ghost-drift {
+    0%   { transform: translate3d(0, 0, 0) scale(1); }
+    50%  { transform: translate3d(-2.4%, 1.8%, 0) scale(1.07); }
+    100% { transform: translate3d(2%, -1.6%, 0) scale(1.03); }
+}
+
+/* The stack-wide wash that used to live here is gone: it was reinstating the
+   very sheet that .home-section::before replaced, and being later in the file
+   it won. The lattice now glows up through the gaps between sections instead
+   of faintly through one continuous pane. */
+
+/* Frosted spectral panes: translucent, softly lit, with a top sheen and
+   a faint inner blue glow, as if breathed onto cold glass.
+
+   This block used to name all five card types together and give them one
+   identical treatment, which quietly cancelled the elevation tiers on the
+   one tab that carries the most cards. The frosting is the shared part -
+   the depth is not, so shadow and rule are set per tier below. */
+#panel-home .telemetry-card,
+#panel-home .equation-card,
+#panel-home .accomplishment-card,
+#panel-home .timeline-item,
+#panel-home .orbit-readout {
+    /* modest blur: enough to frost, cheap enough to re-sample each frame over
+       the live lattice (mirrors the tuning note on .orbit-readout above) */
+    backdrop-filter: blur(12px) saturate(1.15);
+    -webkit-backdrop-filter: blur(12px) saturate(1.15);
+}
+
+/* Quiet: barely there over the lattice - the numbers float on the void. */
+#panel-home .telemetry-card,
+#panel-home .equation-card {
+    background: rgba(12, 20, 46, 0.3);
+    border-color: rgba(160, 200, 255, 0.11);
+    box-shadow: inset 0 1px 0 rgba(206, 232, 255, 0.06);
+}
+
+/* Base. */
+#panel-home .timeline-item,
+#panel-home .orbit-readout {
+    background: rgba(12, 20, 46, 0.5);
+    border-color: rgba(160, 200, 255, 0.18);
+    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.42),
+                inset 0 1px 0 rgba(206, 232, 255, 0.10);
+}
+
+/* Raised: the pane catches more light and casts further. */
+#panel-home .accomplishment-card {
+    background:
+        linear-gradient(160deg, rgba(90, 120, 235, 0.16), transparent 58%),
+        rgba(14, 24, 56, 0.6);
+    border-color: rgba(175, 212, 255, 0.28);
+    box-shadow: 0 34px 96px rgba(0, 0, 0, 0.56),
+                inset 0 1px 0 rgba(210, 240, 255, 0.16),
+                inset 0 0 56px rgba(90, 150, 255, 0.08);
+}
+
+/* Hover: the pane brightens like light passing through it (keeps the cyan rim).
+   How far it lifts is part of the tier - a readout stays put and simply lights
+   up, an accomplishment rises clear of the page. Uniform 3px on everything was
+   what made the whole grid feel like one undifferentiated surface. */
+#panel-home .telemetry-card:hover,
+#panel-home .equation-card:hover {
+    border-color: rgba(140, 232, 255, 0.45);
+    box-shadow: 0 0 34px rgba(120, 205, 255, 0.14),
+                inset 0 1px 0 rgba(210, 240, 255, 0.12);
+}
+
+#panel-home .timeline-item:hover {
+    transform: translateY(-3px);
+    border-color: rgba(140, 232, 255, 0.55);
+    box-shadow: 0 22px 60px rgba(0, 0, 0, 0.5),
+                0 0 38px rgba(120, 205, 255, 0.18),
+                inset 0 1px 0 rgba(210, 240, 255, 0.14);
+}
+
+#panel-home .accomplishment-card:hover {
+    transform: translateY(-6px);
+    border-color: rgba(140, 232, 255, 0.66);
+    box-shadow: 0 42px 110px rgba(0, 0, 0, 0.62),
+                0 0 56px rgba(120, 205, 255, 0.26),
+                inset 0 1px 0 rgba(210, 240, 255, 0.2),
+                inset 0 0 64px rgba(120, 190, 255, 0.12);
+}
+
+/* Luminous, spectral section titles + a soft halo on the eyebrows. */
+#panel-home .section-heading h2 {
+    color: #ecf3ff;
+    text-shadow: 0 0 32px rgba(150, 210, 255, 0.24),
+                 0 0 74px rgba(130, 120, 255, 0.16);
+}
+
+#panel-home .eyebrow {
+    text-shadow: 0 0 20px rgba(150, 140, 255, 0.32);
+}
+
+/* Frosted glass hero buttons, cooled to the lattice. */
+#panel-home .button {
+    background: rgba(150, 190, 255, 0.06);
+    border-color: rgba(160, 200, 255, 0.22);
+    backdrop-filter: blur(8px) saturate(1.1);
+    -webkit-backdrop-filter: blur(8px) saturate(1.1);
+}
+
+#panel-home .button.primary {
+    border-color: rgba(150, 200, 255, 0.5);
+    background: rgba(80, 110, 220, 0.2);
+}
+
+#panel-home .button:hover,
+#panel-home .button:focus-visible {
+    border-color: rgba(170, 225, 255, 0.6);
+    box-shadow: 0 0 30px rgba(120, 190, 255, 0.28);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .home-aura { animation: none; }
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   Header tools - the ⌘K palette chip.
+   ═══════════════════════════════════════════════════════════════════ */
+.header-tools {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.main-nav {
+    margin-left: auto;
+}
+
+.nav-tool {
+    display: inline-grid;
+    place-items: center;
+    min-width: 2.35rem;
+    min-height: 2.35rem;
+    padding: 0.4rem 0.55rem;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.045);
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    transition: color 180ms ease, border-color 180ms ease, background 180ms ease;
+}
+
+.nav-tool:hover,
+.nav-tool:focus-visible {
+    color: var(--text);
+    border-color: rgba(140, 190, 255, 0.58);
+    background: rgba(70, 96, 220, 0.22);
+}
+
+@media (max-width: 640px) {
+    #palette-trigger { display: none; }   /* keyboards only - nav covers touch */
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   Command palette - the navigation console under Ctrl/⌘K.
+   ═══════════════════════════════════════════════════════════════════ */
+#cmdk {
+    position: fixed;
+    inset: 0;
+    z-index: 55;
+    background: rgba(1, 2, 8, 0.55);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    opacity: 0;
+    transition: opacity 160ms ease;
+}
+
+#cmdk.open { opacity: 1; }
+
+.cmdk-panel {
+    width: min(37rem, 92vw);
+    margin: 16vh auto 0;
+    border: 1px solid rgba(173, 194, 255, 0.28);
+    border-radius: 14px;
+    background: var(--panel-strong);
+    box-shadow: var(--shadow), 0 0 60px rgba(110, 140, 255, 0.14);
+    overflow: hidden;
+    transform: translateY(8px) scale(0.985);
+    transition: transform 160ms ease;
+}
+
+#cmdk.open .cmdk-panel { transform: translateY(0) scale(1); }
+
+.cmdk-head {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.85rem 1rem;
+    border-bottom: 1px solid var(--line);
+}
+
+.cmdk-prompt {
+    color: var(--cyan);
+    font-weight: 800;
+}
+
+.cmdk-input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    background: transparent;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 1rem;
+    outline: none;
+}
+
+.cmdk-input::placeholder { color: var(--muted); opacity: 0.75; }
+
+.cmdk-list {
+    margin: 0;
+    padding: 0.4rem;
+    list-style: none;
+    max-height: min(21rem, 46vh);
+    overflow-y: auto;
+}
+
+.cmdk-item {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.55rem 0.7rem;
+    border-radius: 9px;
+    color: var(--muted);
+    font-size: 0.92rem;
+    cursor: pointer;
+}
+
+.cmdk-item.is-active {
+    color: var(--text);
+    background: rgba(70, 96, 220, 0.26);
+    box-shadow: inset 0 0 0 1px rgba(140, 190, 255, 0.35);
+}
+
+.cmdk-icon {
+    flex: 0 0 1.2rem;
+    color: var(--cyan);
+    text-align: center;
+    font-size: 0.8rem;
+}
+
+.cmdk-label {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.cmdk-empty {
+    padding: 1.2rem;
+    color: var(--muted);
+    text-align: center;
+    font-size: 0.9rem;
+}
+
+.cmdk-foot {
+    display: flex;
+    gap: 1.1rem;
+    padding: 0.55rem 1rem;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 0.72rem;
+}
+
+#cmdk kbd,
+.cmdk-item kbd {
+    padding: 0.1rem 0.4rem;
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 0.68rem;
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   Transmit console (Contact) - the message that rides the beam.
+   ═══════════════════════════════════════════════════════════════════ */
+.transmit-console {
+    max-width: 34rem;
+    margin-top: 2.2rem;
+    padding: 1.1rem 1.2rem 0.9rem;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--panel);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+}
+
+.transmit-label {
+    display: block;
+    margin-bottom: 0.6rem;
+    color: var(--muted);
+    font-size: 0.74rem;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+}
+
+.transmit-row {
+    display: flex;
+    gap: 0.55rem;
+}
+
+#transmit-input {
+    flex: 1;
+    min-width: 0;
+    padding: 0.65rem 0.85rem;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: rgba(2, 6, 16, 0.7);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 0.95rem;
+    outline: none;
+    transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+
+#transmit-input:focus-visible {
+    border-color: rgba(120, 223, 232, 0.6);
+    box-shadow: 0 0 0 3px rgba(90, 200, 220, 0.14);
+}
+
+.transmit-status {
+    min-height: 1.2em;
+    margin: 0.6rem 0 0;
+    color: var(--cyan);
+    font-size: 0.8rem;
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   Collision timeline (Projects) - scrub the M31-Milky Way merger.
+   ═══════════════════════════════════════════════════════════════════ */
+.merger-console {
+    max-width: 44rem;
+    margin: 2.4rem 0 2.6rem;
+    padding: 1.1rem 1.3rem 1rem;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--panel);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+}
+
+.merger-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 0.7rem;
+}
+
+.merger-title {
+    color: var(--muted);
+    font-size: 0.74rem;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+}
+
+.merger-clock {
+    color: var(--text);
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+}
+
+#merger-slider {
+    width: 100%;
+    height: 1.4rem;
+    margin: 0;
+    appearance: none;
+    -webkit-appearance: none;
+    background: transparent;
+}
+
+#merger-slider::-webkit-slider-runnable-track {
+    height: 4px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, rgba(150, 185, 255, 0.45) 0%, rgba(255, 150, 190, 0.6) 22%, rgba(255, 200, 140, 0.65) 42%, rgba(190, 110, 90, 0.45) 70%, rgba(90, 70, 150, 0.35) 88%, rgba(120, 130, 160, 0.18) 100%);
+}
+
+#merger-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 16px;
+    height: 16px;
+    margin-top: -6px;
+    border: 2px solid rgba(255, 220, 235, 0.9);
+    border-radius: 50%;
+    background: #1b1030;
+    box-shadow: 0 0 12px rgba(255, 150, 190, 0.55);
+    cursor: grab;
+}
+
+#merger-slider::-moz-range-track {
+    height: 4px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, rgba(150, 185, 255, 0.45) 0%, rgba(255, 150, 190, 0.6) 22%, rgba(255, 200, 140, 0.65) 42%, rgba(190, 110, 90, 0.45) 70%, rgba(90, 70, 150, 0.35) 88%, rgba(120, 130, 160, 0.18) 100%);
+}
+
+#merger-slider::-moz-range-thumb {
+    width: 12px;
+    height: 12px;
+    border: 2px solid rgba(255, 220, 235, 0.9);
+    border-radius: 50%;
+    background: #1b1030;
+    box-shadow: 0 0 12px rgba(255, 150, 190, 0.55);
+    cursor: grab;
+}
+
+.merger-stage {
+    min-height: 1.2em;
+    margin: 0.65rem 0 0;
+    color: var(--text);
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+/* The detail line under each stage - the numbers and caveats behind it. */
+.merger-note {
+    min-height: 2.4em;
+    margin: 0.35rem 0 0;
+    color: var(--muted);
+    font-size: 0.82rem;
+    line-height: 1.5;
+}
+
+/* Standing note that the slider is warped, so nobody reads the far end as linear. */
+.merger-scale {
+    margin: 0.75rem 0 0;
+    color: var(--muted);
+    font-size: 0.7rem;
+    letter-spacing: 0.04em;
+    opacity: 0.72;
+}
+
+.merger-scale sup {
+    font-size: 0.72em;
+}

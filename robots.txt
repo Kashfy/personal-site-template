@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+
+# The tabs are #hash routes on the one page, so there is nothing else to
+# crawl - but the originals behind the gallery are multi-megabyte frames that
+# only the download button ever serves. Keep crawlers on the WebP ladder.
+Disallow: /images/downloads/
+
+Sitemap: https://your-username.github.io/sitemap.xml

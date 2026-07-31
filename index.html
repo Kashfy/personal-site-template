@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+
+    <!-- Content Security Policy. GitHub Pages serves static files and gives no
+         way to set response headers, so the policy is delivered in the document
+         instead - which enforces everything here except frame-ancestors, the one
+         directive a meta tag cannot carry.
+
+         The allowlist is deliberately the whole of what the page actually uses:
+         three same-origin scripts, one same-origin stylesheet, self-hosted
+         fonts, and exactly one third-party host - the live ISS API read by the
+         Contact tab. Nothing may be injected from anywhere else, and with
+         script-src holding no 'unsafe-inline' and no 'unsafe-eval', an injected
+         string can never become executing code.
+
+         Two directives look redundant on a static site and are not: base-uri
+         stops an injected <base> from re-pointing every relative script URL at
+         another origin, and object-src closes the plugin-embed bypass. -->
+    <meta http-equiv="Content-Security-Policy" content="
+        default-src 'self';
+        script-src 'self';
+        style-src 'self';
+        img-src 'self' data:;
+        font-src 'self';
+        connect-src 'self' https://api.wheretheiss.at;
+        manifest-src 'self';
+        worker-src 'self';
+        base-uri 'none';
+        form-action 'self';
+        frame-src 'none';
+        object-src 'none';
+        upgrade-insecure-requests">
+
+    <!-- Outbound links carry the origin but never the path, so a repository or
+         a paper never learns which frame or which tab it was opened from. -->
+    <meta name="referrer" content="strict-origin-when-cross-origin">
+
+    <!-- viewport-fit=cover lets the simulations run edge-to-edge behind a
+         notch or a home indicator; every piece of chrome that would land under
+         one is padded back out with env(safe-area-inset-*) in style.css. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="color-scheme" content="dark">
+    <!-- EDIT ME. These are the only lines in this file that carry your name,
+         and a scraper reads them without running any JavaScript - which is why
+         they are written out here rather than filled in from SITE in
+         script.js. The <title> and the descriptions are replaced per tab once
+         the page loads (see TAB_META); what is here is what a link preview,
+         a search result and a JS-disabled reader get. -->
+    <meta name="description" content="Your Name - what you do, in one sentence. Told through four real-time physics simulations.">
+    <title>Your Name | Portfolio</title>
+    <link rel="canonical" href="https://your-username.github.io/">
+
+    <!-- Link previews. Without these the site unfurls as a blank rectangle
+         wherever it's pasted: a scraper never runs the page's JavaScript, so it
+         never sees the simulations. og.jpg is a still of the Home tab's 4D
+         void, drawn by build_og.py with the same double projection. -->
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Your Name">
+    <meta property="og:url" content="https://your-username.github.io/">
+    <meta property="og:title" content="Your Name | Portfolio">
+    <meta property="og:description" content="What you do, in one sentence - told through four real-time simulations.">
+    <meta property="og:image" content="https://your-username.github.io/og.jpg">
+    <meta property="og:image:type" content="image/jpeg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="A glowing four-dimensional lattice corridor receding to a bright vanishing point, beside a name.">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Your Name | Portfolio">
+    <meta name="twitter:description" content="What you do, in one sentence - told through four real-time simulations.">
+    <meta name="twitter:image" content="https://your-username.github.io/og.jpg">
+    <meta name="theme-color" content="#05060f">
+
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+    <link rel="manifest" href="site.webmanifest">
+
+    <!-- Structured data, and the other thing to edit by hand. Everything a
+         search engine can show about a person - the role, the school, the
+         profiles that are verifiably the same person - is inferred from prose
+         otherwise, and inferred badly. This states it.
+
+         It is served as application/ld+json so a crawler can parse it without
+         executing anything, which is exactly why it cannot read SITE. Keep it
+         in step with SITE and `profile` in script.js by hand.
+
+         Delete any key that does not apply to you rather than leaving a
+         placeholder in it - a wrong claim here is worse than a missing one. -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "Person",
+      "name": "Your Name",
+      "url": "https://your-username.github.io/",
+      "image": "https://your-username.github.io/og.jpg",
+      "jobTitle": "Your Role",
+      "description": "One sentence about who you are and what you work on.",
+      "alumniOf": {
+        "@type": "CollegeOrUniversity",
+        "name": "Your University",
+        "url": "https://example.edu/"
+      },
+      "knowsAbout": [
+        "Your Discipline",
+        "A Related Field",
+        "Something Else You Know"
+      ],
+      "sameAs": [
+        "https://github.com/your-username"
+      ]
+    }
+    </script>
+
+    <!-- Inter is self-hosted (fonts/, latin subset) - no third-party round
+         trip on first paint. The two weights the first screen needs most are
+         preloaded; the rest arrive with the stylesheet. -->
+    <link rel="preload" href="fonts/inter-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="fonts/inter-latin-400.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <canvas id="spacetime-canvas" aria-hidden="true"></canvas>
+    <!-- Ethereal drift of pale light over the Home lattice (screen-blended). -->
+    <div class="home-aura" aria-hidden="true"></div>
+    <div class="starfield" aria-hidden="true"></div>
+    <canvas id="galaxy-canvas" aria-hidden="true"></canvas>
+    <canvas id="lens-canvas" aria-hidden="true"></canvas>
+    <canvas id="array-canvas" aria-hidden="true"></canvas>
+    <!-- Real night sky over the array: bright stars at their true positions
+         for the current moment, drawn by initContactSky(). Contact tab only. -->
+    <canvas id="realsky-canvas" aria-hidden="true"></canvas>
+
+    <!-- The grade, over the whole page. Two layers, because the grain has to
+         move and the vignette must not: an animated transform on a shared
+         parent would drag the vignette around with it, and a shared opacity
+         would flatten one of them. Both sit above the content and below every
+         piece of fixed chrome (z-index 8 and up), so nothing interactive is
+         ever behind them. See "The grade" in style.css. -->
+    <div class="lens-grade" aria-hidden="true"></div>
+    <div class="film-grain" aria-hidden="true"></div>
+
+    <header class="site-header">
+        <!-- The logo text and every nav label are written in by initTabs() from
+             SITE.tabs in script.js - that list is where you rename a tab. What
+             is spelled out here is the pre-JavaScript fallback, so it is each
+             tab's slug rather than a label anyone is meant to read. -->
+        <button class="logo tab-trigger" type="button" data-tab-target="home" aria-label="Home">YN</button>
+        <nav class="main-nav" aria-label="Portfolio tabs" role="tablist">
+            <button class="tab-trigger active" type="button" role="tab" id="tab-home" aria-selected="true" aria-controls="panel-home" data-tab-target="home">home</button>
+            <button class="tab-trigger" type="button" role="tab" id="tab-galaxy" aria-selected="false" aria-controls="panel-galaxy" data-tab-target="galaxy">galaxy</button>
+            <button class="tab-trigger" type="button" role="tab" id="tab-lens" aria-selected="false" aria-controls="panel-lens" data-tab-target="lens">lens</button>
+            <button class="tab-trigger" type="button" role="tab" id="tab-contact" aria-selected="false" aria-controls="panel-contact" data-tab-target="contact">contact</button>
+        </nav>
+        <div class="header-tools">
+            <button class="nav-tool" type="button" id="palette-trigger" aria-label="Open the command palette (Ctrl or Cmd + K)" title="Jump anywhere - Ctrl/⌘ K"><span aria-hidden="true">⌘K</span></button>
+        </div>
+    </header>
+
+    <main class="tab-shell">
+        <section id="panel-home" class="tab-panel home active" role="tabpanel" aria-labelledby="tab-home" data-panel="home" data-simulation="spacetime">
+            <div class="home-scroll">
+                <div class="hero" id="home-hero">
+                    <div class="hero-content reveal">
+                        <!-- The eyebrow and the two halves of the name come from
+                             SITE.tagline / SITE.firstName / SITE.lastName. The
+                             prose below them is yours to write here. -->
+                        <p class="eyebrow" id="hero-tagline">Your field | What you do</p>
+                        <h1><span id="hero-first">Your</span><span id="hero-last">Name</span></h1>
+                        <p class="hero-copy">
+                            A sentence or two on what connects your work. This is the first thing anyone
+                            reads, so it is worth more effort than the rest of the page put together.
+                        </p>
+                        <div class="hero-actions" aria-label="Portfolio shortcuts">
+                            <button class="button primary scroll-trigger" type="button" data-scroll-target="home-resume">View Resume</button>
+                            <button class="button secondary tab-trigger" type="button" data-tab-target="galaxy">See Work</button>
+                            <button class="button secondary tab-trigger" type="button" data-tab-target="lens">See Gallery</button>
+                        </div>
+                        <button class="scroll-cue scroll-trigger" type="button" data-scroll-target="home-profile" aria-label="Scroll to profile">
+                            <span>Scroll</span>
+                            <span class="scroll-cue-arrow" aria-hidden="true"></span>
+                        </button>
+                    </div>
+                    <aside class="orbit-readout reveal" aria-label="Current focus">
+                        <span>Current trajectory</span>
+                        <strong>The two or three things you are working on right now.</strong>
+                    </aside>
+                </div>
+
+                <div class="home-stack">
+                    <section class="home-section" id="home-profile" aria-label="Profile">
+                        <div class="section-heading">
+                            <p class="eyebrow">Profile</p>
+                            <h2>A line that says what you are about.</h2>
+                        </div>
+                        <p class="wide-copy">
+                            Three or four sentences on who you are, what you work on, and what ties it
+                            together. This is the paragraph a stranger reads before deciding whether to
+                            keep scrolling, so write it for someone who has never heard of you and give
+                            them something concrete rather than a list of adjectives.
+                        </p>
+                    </section>
+
+                    <section class="home-section" id="home-resume" aria-label="Resume">
+                        <div class="section-heading">
+                            <p class="eyebrow">Resume</p>
+                            <h2>Experience and education.</h2>
+                        </div>
+                        <div class="resume-layout">
+                            <div>
+                                <h3>Experience</h3>
+                                <div id="experience-list" class="timeline"></div>
+                            </div>
+                            <div>
+                                <h3>Education</h3>
+                                <div id="education-list" class="timeline compact"></div>
+                                <h3>Technical Skills</h3>
+                                <div id="skills-list" class="skill-cloud"></div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="home-section" id="home-accomplishments" aria-label="Accomplishments">
+                        <div class="section-heading">
+                            <p class="eyebrow">Accomplishments</p>
+                            <h2>Milestones worth pinning to the sky.</h2>
+                        </div>
+                        <div id="accomplishment-grid" class="feature-grid"></div>
+                    </section>
+
+                    <!-- A break in the scrim. Every .home-section lays a near
+                         opaque sheet over the simulation so its copy stays
+                         legible, which for the length of the page reduced the
+                         void to a dark haze. This section carries no scrim and
+                         no card - one line of type over the live scene, at full
+                         strength, before the instrumentation starts. -->
+                    <section class="void-break" aria-label="The void">
+                        <p>Four-dimensional space can be tiled by cubes exactly one way. You are flying through it.</p>
+                    </section>
+
+                    <section class="home-section" id="home-telemetry" aria-label="4D void telemetry">
+                        <div class="section-heading">
+                            <p class="eyebrow">Telemetry</p>
+                            <h2>Flying through the 4D void.</h2>
+                        </div>
+                        <p class="wide-copy">
+                            The backdrop above is a flight through the tesseractic honeycomb - four-dimensional
+                            space tiled edge-to-edge with hypercubes, the only regular way to fill 4D space with
+                            cubes. These values read out the exact geometry of one cell and the live state of the
+                            flight: how many cells you have flown through, how fast, and the angle of the
+                            four-dimensional rotation that keeps everting the corridor. They are live - scroll to
+                            dive faster, click to fold space, and watch them respond.
+                        </p>
+                        <div id="telemetry-grid" class="telemetry-grid"></div>
+                        <p class="telemetry-sources" id="telemetry-sources"></p>
+                    </section>
+
+                    <section class="home-section" id="home-equations" aria-label="Equations">
+                        <div class="section-heading">
+                            <p class="eyebrow">The mathematics</p>
+                            <h2>Equations behind the void.</h2>
+                        </div>
+                        <p class="wide-copy">
+                            Every value above follows from these relations - the geometry of the tesseract and
+                            the honeycomb it tiles, the flat metric of four-dimensional space, and the rotations
+                            and projections that draw the void onto a flat screen. Each is explained below it and
+                            linked to its source.
+                        </p>
+                        <!-- Folded away by default. The derivations are the best
+                             writing on the page but they are also its longest
+                             stretch, and open they pushed everything else below
+                             a second screen of algebra. initEquationFolds() fills
+                             in the count and leaves them open if JS is off. -->
+                        <details class="eq-fold">
+                            <summary class="eq-fold-summary">
+                                <span class="eq-fold-label">Show the derivations</span>
+                                <span class="eq-fold-count" aria-hidden="true"></span>
+                                <span class="eq-fold-arrow" aria-hidden="true"></span>
+                            </summary>
+                            <div id="equation-grid" class="equation-grid"></div>
+                        </details>
+                    </section>
+                </div>
+
+                <section class="observation" aria-label="Return to the top of the void">
+                    <button class="scroll-cue cue-up scroll-trigger" type="button" data-scroll-target="home-hero" aria-label="Back to top">
+                        <span class="scroll-cue-arrow" aria-hidden="true"></span>
+                        <span>Back to top</span>
+                    </button>
+                </section>
+            </div>
+        </section>
+
+        <section id="panel-galaxy" class="tab-panel" role="tabpanel" aria-labelledby="tab-galaxy" data-panel="galaxy" data-simulation="project-grid" hidden>
+            <header class="panel-hero" id="galaxy-top">
+                <div class="panel-hero-inner reveal">
+                    <p class="eyebrow">Work</p>
+                    <h2 class="panel-title">Things you have built.</h2>
+                    <p class="panel-lede">A sentence introducing what is in this grid and what ties the entries together.</p>
+                    <button class="scroll-cue scroll-trigger" type="button" data-scroll-target="galaxy-content" aria-label="Scroll to the cards">
+                        <span>Scroll</span>
+                        <span class="scroll-cue-arrow" aria-hidden="true"></span>
+                    </button>
+                </div>
+            </header>
+
+            <div class="panel-body" id="galaxy-content" data-palette="Cards">
+                <!-- Tag chips, built by initProjectFilter() from the tags the
+                     cards already carry; clicking a tag on a card filters too.
+                     Hidden until at least one project is tagged. -->
+                <div class="photo-controls project-controls reveal">
+                    <span class="photo-controls-label" id="project-filter-label" hidden>Filter</span>
+                    <div class="project-filter" role="group" aria-labelledby="project-filter-label" hidden></div>
+                </div>
+                <div id="project-grid" class="project-grid"></div>
+
+            <section class="void-break" aria-label="Andromeda">
+                <p>Andromeda is falling toward us at 110 kilometres a second. In about four billion years it arrives.</p>
+            </section>
+
+            <section class="galaxy-readout" aria-label="Galaxy simulation readout">
+                <div class="section-heading">
+                    <p class="eyebrow">Simulation</p>
+                    <h2>Andromeda - M31.</h2>
+                </div>
+                <p class="wide-copy">
+                    The backdrop is Andromeda, our nearest large galactic neighbour, computed
+                    from real structure and rotation-curve data. We see it tilted nearly
+                    edge-on: a large golden bulge with a double nucleus, tightly-wound arms and
+                    a star-forming ring laced with dust lanes, flanked by its companions M32 and
+                    M110 - all on a slow collision course with the Milky Way. Each card is
+                    tagged <strong>M31</strong>, <strong>M32</strong>, or <strong>M110</strong>
+                    by which galaxy it describes.
+                </p>
+                <p class="wide-copy">
+                    The timeline below runs that collision on the published orbit - first
+                    passage at 3.87 billion years, merger at 5.86 - and then keeps going,
+                    through the starburst, the black holes coalescing, the last star going
+                    out, and the long dark after it.
+                </p>
+
+                <!-- Collision timeline: drag to run the M31-Milky Way merger
+                     forward and then keep going, all the way to the last black
+                     hole. Wired by initProjectGalaxy(); at T+0 the scene is
+                     exactly the untouched Andromeda. -->
+                <div class="merger-console" id="merger-console" data-palette="Collision timeline">
+                    <div class="merger-head">
+                        <span class="merger-title">Collision timeline</span>
+                        <span class="merger-clock" id="merger-clock">T + 0 Myr</span>
+                    </div>
+                    <input type="range" id="merger-slider" min="0" max="1000" value="0" step="1"
+                           aria-label="Timeline - drag to advance from today through the Andromeda and Milky Way collision and on to the end of the black hole era">
+                    <p class="merger-stage" id="merger-stage" aria-live="polite">Today - Andromeda is 2.5 million light-years out, closing at 110 km/s.</p>
+                    <p class="merger-note" id="merger-note">Its sideways drift is what decides the outcome, and even Gaia measures that to only a few tens of km/s.</p>
+                    <p class="merger-scale">Scale: linear to 12 Gyr, then logarithmic to 10<sup>100</sup> years.</p>
+                </div>
+
+                <div id="galaxy-grid" class="telemetry-grid"></div>
+                <p class="telemetry-sources" id="galaxy-sources"></p>
+            </section>
+
+            <section class="galaxy-equations" aria-label="Galaxy equations">
+                <div class="section-heading">
+                    <p class="eyebrow">The mathematics</p>
+                    <h2>Equations behind the galaxy.</h2>
+                </div>
+                <p class="wide-copy">
+                    The structure and motion above follow from these relations - the
+                    classical dynamics of spiral and elliptical galaxies, including the
+                    companions M32 and M110. Each is explained below it and linked to its source.
+                </p>
+                <details class="eq-fold">
+                    <summary class="eq-fold-summary">
+                        <span class="eq-fold-label">Show the derivations</span>
+                        <span class="eq-fold-count" aria-hidden="true"></span>
+                        <span class="eq-fold-arrow" aria-hidden="true"></span>
+                    </summary>
+                    <div id="galaxy-equation-grid" class="equation-grid"></div>
+                </details>
+            </section>
+
+            </div>
+
+            <section class="observation" aria-label="Observe Andromeda">
+                <button class="scroll-cue cue-up scroll-trigger" type="button" data-scroll-target="galaxy-top" aria-label="Back to top">
+                    <span class="scroll-cue-arrow" aria-hidden="true"></span>
+                    <span>Back to top</span>
+                </button>
+            </section>
+        </section>
+
+        <section id="panel-lens" class="tab-panel" role="tabpanel" aria-labelledby="tab-lens" data-panel="lens" data-simulation="light-capture" hidden>
+            <header class="panel-hero" id="lens-top">
+                <div class="panel-hero-inner reveal">
+                    <p class="eyebrow">Gallery</p>
+                    <h2 class="panel-title">Frames of captured light.</h2>
+                    <p class="panel-lede">A sentence introducing the gallery. The optics simulation and its equations sit below it.</p>
+                    <button class="scroll-cue scroll-trigger" type="button" data-scroll-target="lens-content" aria-label="Scroll to the gallery">
+                        <span>Scroll</span>
+                        <span class="scroll-cue-arrow" aria-hidden="true"></span>
+                    </button>
+                </div>
+            </header>
+
+            <div class="panel-body" id="lens-content" data-palette="Gallery">
+                <div class="photo-controls reveal">
+                    <span class="photo-controls-label" id="photo-sort-label">Sort by</span>
+                    <div class="photo-sort" role="radiogroup" aria-labelledby="photo-sort-label">
+                        <button class="photo-sort-btn is-active" type="button" role="radio" aria-checked="true" tabindex="0" data-sort="newest">Newest</button>
+                        <button class="photo-sort-btn" type="button" role="radio" aria-checked="false" tabindex="-1" data-sort="oldest">Oldest</button>
+                        <button class="photo-sort-btn" type="button" role="radio" aria-checked="false" tabindex="-1" data-sort="orientation">Orientation</button>
+                        <button class="photo-sort-btn" type="button" role="radio" aria-checked="false" tabindex="-1" data-sort="shuffle">Shuffle</button>
+                    </div>
+                    <!-- Tag filter chips are built by initPhotoFilter() from the tags the
+                         photos carry; the row stays hidden until at least one photo is tagged. -->
+                    <span class="photo-controls-label" id="photo-filter-label" hidden>Filter</span>
+                    <div class="photo-filter" role="group" aria-labelledby="photo-filter-label" hidden></div>
+                </div>
+                <div id="photo-grid" class="photo-grid"></div>
+
+            <!-- Photo geography: every frame carrying a GPS fix, placed on a
+                 slowly turning wireframe globe. Built by initPhotoGlobe();
+                 the whole section stays hidden until a geotagged photo exists. -->
+            <section class="photo-geo" id="photo-geo" aria-label="Where these photographs were made" hidden>
+                <div class="section-heading">
+                    <p class="eyebrow">Geography</p>
+                    <h2>Where the light was caught.</h2>
+                </div>
+                <p class="wide-copy">
+                    Every frame that carries a GPS fix, dropped onto a turning
+                    globe. Each mark is a place a photograph above was made -
+                    hover to read it, click to open the frame.
+                </p>
+                <div class="globe-wrap">
+                    <canvas id="photo-globe" role="img" aria-label="Rotating globe marking where the geotagged photographs were taken"></canvas>
+                    <div class="globe-tip" id="globe-tip" aria-hidden="true" hidden></div>
+                    <p class="globe-count" id="globe-count"></p>
+                </div>
+            </section>
+
+            <section class="void-break" aria-label="Light">
+                <p>Each of these is light, bent through glass, caught at one particular instant.</p>
+            </section>
+
+            <section class="optics-readout" aria-label="Optics simulation readout">
+                <div class="section-heading">
+                    <p class="eyebrow">Simulation</p>
+                    <h2>Light &amp; the lens.</h2>
+                </div>
+                <p class="wide-copy">
+                    The backdrop is the path of light through a camera - parallel rays
+                    bending through a converging lens to a single focal point, split by
+                    wavelength into faint colour, gated by a breathing aperture and scattered
+                    into out-of-focus bokeh. Every value below is the real physics of taking a
+                    photograph, from the thin-lens equation to the diffraction limit that sets
+                    how sharp any image can ever be.
+                </p>
+                <p class="wide-copy">
+                    By default this is a simulated 50 mm lens on a full-frame body. But open any
+                    photo in the gallery and you can <strong>load the lens that actually took
+                    it</strong> - its real focal length, aperture, shutter, ISO and sensor, read
+                    from the frame's own EXIF - and every value below recomputes for that
+                    photograph. Focus distance is the one thing no camera here recorded, so it
+                    stays yours to sweep.
+                </p>
+                <!-- Which lens is loaded: the simulation, or a real frame's EXIF.
+                     Built by initLensSource(); stays hidden until a photo is loaded. -->
+                <div class="lens-source" id="lens-source" hidden></div>
+                <div id="optics-grid" class="telemetry-grid"></div>
+                <p class="telemetry-sources" id="optics-sources"></p>
+            </section>
+
+            <section class="optics-equations" aria-label="Optics equations">
+                <div class="section-heading">
+                    <p class="eyebrow">The mathematics</p>
+                    <h2>Equations behind the lens.</h2>
+                </div>
+                <p class="wide-copy">
+                    The image above follows from these relations - the classical optics of
+                    lenses, apertures, and diffraction, and the photon physics of light itself.
+                    Each is explained below it and linked to its source.
+                </p>
+                <details class="eq-fold">
+                    <summary class="eq-fold-summary">
+                        <span class="eq-fold-label">Show the derivations</span>
+                        <span class="eq-fold-count" aria-hidden="true"></span>
+                        <span class="eq-fold-arrow" aria-hidden="true"></span>
+                    </summary>
+                    <div id="optics-equation-grid" class="equation-grid"></div>
+                </details>
+            </section>
+
+            </div>
+
+            <section class="observation" aria-label="Observe the lens">
+                <button class="scroll-cue cue-up scroll-trigger" type="button" data-scroll-target="lens-top" aria-label="Back to top">
+                    <span class="scroll-cue-arrow" aria-hidden="true"></span>
+                    <span>Back to top</span>
+                </button>
+            </section>
+        </section>
+
+        <section id="panel-contact" class="tab-panel" role="tabpanel" aria-labelledby="tab-contact" data-panel="contact" data-simulation="signal-array" hidden>
+            <header class="panel-hero" id="contact-top">
+                <div class="panel-hero-inner reveal">
+                    <p class="eyebrow">Contact</p>
+                    <h2 class="panel-title">Open channel.</h2>
+                    <p class="panel-lede">A sentence on what you would like to be contacted about.</p>
+                    <button class="scroll-cue scroll-trigger" type="button" data-scroll-target="contact-content" aria-label="Scroll to contact links">
+                        <span>Scroll</span>
+                        <span class="scroll-cue-arrow" aria-hidden="true"></span>
+                    </button>
+                </div>
+            </header>
+
+            <div class="panel-body" id="contact-content">
+                <!-- Filled in by renderContact() from SITE.email / SITE.github /
+                     SITE.linkedin. A field left empty in SITE drops its button
+                     rather than rendering a dead link, so a template with no
+                     LinkedIn simply has no LinkedIn button. -->
+                <div class="contact-links" id="contact-links"></div>
+
+                <!-- Transmit console: type a message and watch it leave as a
+                     pulse train climbing the beam to the spacecraft, then it
+                     hands off to the visitor's own mail client. Pure theatre
+                     over mailto: - nothing is sent anywhere else. -->
+                <form class="transmit-console" id="transmit-console" autocomplete="off" data-palette="Transmit a message">
+                    <label class="transmit-label" for="transmit-input">Or transmit a message through the array</label>
+                    <div class="transmit-row">
+                        <input id="transmit-input" name="message" type="text" maxlength="500"
+                               placeholder="Type a transmission…" aria-describedby="transmit-status">
+                        <button class="button primary" type="submit">Transmit</button>
+                    </div>
+                    <p class="transmit-status" id="transmit-status" aria-live="polite"></p>
+                </form>
+
+                <!-- Live ISS state, fetched from the open Where-The-ISS-At API by
+                     initContactSky(). Stays hidden unless the fetch succeeds, so
+                     the page still works fully offline. The map beneath the readout
+                     is drawn from the same live fix - no tiles, no third party. -->
+                <div class="iss-hud" id="iss-hud" hidden>
+                    <div class="iss-hud-row" id="iss-hud-row" aria-live="polite"></div>
+                    <figure class="iss-map-figure">
+                        <canvas id="iss-map" class="iss-map" role="img"
+                                aria-label="World map with the live position of the International Space Station, its ground track for one orbit, the circle of the Earth it is currently above the horizon from, and the ground station."></canvas>
+                        <div class="iss-map-legend" aria-hidden="true">
+                            <span><i class="k-iss"></i>Station now</span>
+                            <span><i class="k-track"></i>Ground track, ±45 min</span>
+                            <span><i class="k-fov"></i>Above the horizon from here</span>
+                            <!-- Named from SITE.observer by initContactSky(). -->
+                            <span><i class="k-obs"></i><span id="iss-obs-label">Ground station</span></span>
+                            <span><i class="k-night"></i>Night side</span>
+                        </div>
+                        <figcaption class="iss-map-note">
+                            The amber circle is every place on Earth the station is above the horizon
+                            at this instant. It only covers about 3% of the planet, so this ground
+                            station sits outside it almost all the time - that is what <em>below the
+                            horizon</em> means: the station is up there, but the curve of the Earth is
+                            in the way. It rises over the ground station for a few minutes at a time,
+                            a handful of times a day.
+                        </figcaption>
+                    </figure>
+                </div>
+
+            <section class="void-break" aria-label="The sky above the array">
+                <p>The stars behind this page are where they actually are tonight. So is the station.</p>
+            </section>
+
+            <section class="array-readout" aria-label="Signal array simulation readout">
+                <div class="section-heading">
+                    <p class="eyebrow">Simulation</p>
+                    <h2>Deep-space link.</h2>
+                </div>
+                <p class="wide-copy">
+                    The backdrop is a small phased array under a night sky, transmitting toward a
+                    distant spacecraft and catching its echo. Every value below is the real physics
+                    of a deep-space radio link - from the antenna's gain and beamwidth to the noise
+                    floor and channel capacity that decide whether a signal is heard at all.
+                </p>
+                <p class="wide-copy">
+                    The stars behind it are the real sky, drawn where the brightest actually stand
+                    over the ground station this very moment - Orion, the Dipper and the rest wheel
+                    through as the Earth turns. And the International Space Station is really up
+                    there: its live position streams in above, and whenever it climbs over the
+                    horizon here it is marked among the stars.
+                </p>
+                <div id="array-grid" class="telemetry-grid"></div>
+                <p class="telemetry-sources" id="array-sources"></p>
+            </section>
+
+            <section class="array-equations" aria-label="Signal array equations">
+                <div class="section-heading">
+                    <p class="eyebrow">The mathematics</p>
+                    <h2>Equations behind the link.</h2>
+                </div>
+                <p class="wide-copy">
+                    The link above follows from these relations - the classical results of antenna
+                    theory, propagation, and information theory that govern any radio link, deep-space
+                    or otherwise. Each is explained below it and linked to its source.
+                </p>
+                <details class="eq-fold">
+                    <summary class="eq-fold-summary">
+                        <span class="eq-fold-label">Show the derivations</span>
+                        <span class="eq-fold-count" aria-hidden="true"></span>
+                        <span class="eq-fold-arrow" aria-hidden="true"></span>
+                    </summary>
+                    <div id="array-equation-grid" class="equation-grid"></div>
+                </details>
+            </section>
+
+            </div>
+
+            <section class="observation" aria-label="Observe the array">
+                <button class="scroll-cue cue-up scroll-trigger" type="button" data-scroll-target="contact-top" aria-label="Back to top">
+                    <span class="scroll-cue-arrow" aria-hidden="true"></span>
+                    <span>Back to top</span>
+                </button>
+            </section>
+        </section>
+    </main>
+
+    <!-- Spacetime-lattice engine: the Home-tab backdrop (main thread, Canvas 2D). -->
+    <script src="spacetime-engine.js"></script>
+    <script src="photos.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>

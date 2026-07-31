@@ -1,0 +1,1380 @@
+% ============================================================================
+%  EQUATIONS.tex — the complete equation sheet for the four simulations
+%
+%  Every relation the site computes, displays, or renders with: the four
+%  equation-card decks, the four telemetry readouts, the mathematics inside
+%  each simulation, the astronomy behind the real sky, the image pipeline,
+%  and the shared rendering maths.
+%
+%  Companion to TECHNICAL.md (how the code works) and MANUAL.md (how to
+%  operate it). Every equation here is cross-referenced to the source file
+%  and line that implements it.
+%
+%  Build:  pdflatex EQUATIONS.tex && pdflatex EQUATIONS.tex
+%  Needs only a standard TeX Live / MacTeX install (amsmath, geometry,
+%  booktabs, hyperref, xcolor) — no exotic packages, no shell-escape.
+% ============================================================================
+
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+
+% ── Look ────────────────────────────────────────────────────────────────────
+\definecolor{accent}{HTML}{4C3AB8}
+\definecolor{rule}{HTML}{B9C2DA}
+\definecolor{code}{HTML}{2E3440}
+
+\hypersetup{
+  pdftitle={Equation sheet — four real-time physics scenes},
+  pdfauthor={},
+  colorlinks=true, linkcolor=accent, urlcolor=accent
+}
+
+\titleformat{\section}{\Large\bfseries\color{accent}}{\thesection}{0.7em}{}
+\titleformat{\subsection}{\large\bfseries}{\thesubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{2.2ex plus 1ex minus .2ex}{1.2ex plus .2ex}
+
+% ── Helpers ─────────────────────────────────────────────────────────────────
+% \src{file}{line} — where an equation is implemented. Declared robust because
+% \srcf also appears inside subsection titles, which are moved into the ToC.
+\DeclareRobustCommand{\src}[2]{{\footnotesize\color{code}\texttt{#1:#2}}}
+\DeclareRobustCommand{\srcf}[1]{{\footnotesize\color{code}\texttt{#1}}}
+% \card{n}{title} — one of the site's own equation cards.
+\newcommand{\card}[2]{\medskip\noindent\textbf{#1.\ #2}\par\nopagebreak}
+\newcommand{\where}{\par\smallskip\noindent\footnotesize where\ }
+\newcommand{\note}[1]{\par\smallskip\noindent{\footnotesize #1}\par}
+\newcommand{\dd}{\mathrm{d}}
+\newcommand{\Msun}{M_\odot}
+\newcommand{\Lsun}{L_\odot}
+
+\setlist{nosep,leftmargin=1.4em}
+
+% ============================================================================
+\begin{document}
+
+\begin{center}
+  {\Huge\bfseries Equation sheet}\\[0.35em]
+  {\large four real-time physics scenes}\\[0.9em]
+  {\footnotesize Every relation the site displays, computes, or renders with,
+  cross-referenced to the code that implements it.}\\[0.3em]
+  {\footnotesize Companion to \texttt{TECHNICAL.md} and \texttt{MANUAL.md}.}
+\end{center}
+
+\vspace{0.6em}
+\hrule
+\vspace{1.2em}
+
+\tableofcontents
+\newpage
+
+% ============================================================================
+\section{Notation and shared models}
+% ============================================================================
+
+\subsection{Symbols used throughout}
+
+\begin{longtable}{@{}l l l@{}}
+\toprule
+\textbf{Symbol} & \textbf{Meaning} & \textbf{Typical unit} \\
+\midrule
+\endhead
+$G$ & Gravitational constant, $6.674\times10^{-11}$ & $\mathrm{m^3\,kg^{-1}\,s^{-2}}$ \\
+$c$ & Speed of light, $2.998\times10^{8}$ & $\mathrm{m\,s^{-1}}$ \\
+$h$ & Planck constant, $6.626\times10^{-34}$ & $\mathrm{J\,s}$ \\
+$k_B$ & Boltzmann constant, $1.380649\times10^{-23}$ & $\mathrm{J\,K^{-1}}$ \\
+$\Msun$ & Solar mass, $1.989\times10^{30}$ & kg \\
+$\lambda$ & Wavelength (light: nm; radio: m) & --- \\
+$f$ & Focal length (optics) / frequency (radio) & mm / Hz \\
+$N$ & $f$-number (optics) / element count (array) & --- \\
+$D$ & Aperture or dish diameter & mm / m \\
+$\theta$ & Angle: pitch, beamwidth, resolution & rad or $^{\circ}$ \\
+$t$ & Wall-clock time within a scene & s \\
+$T$ & Epoch on the collision timeline & yr \\
+$\Delta t$ & Frame time & s \\
+\bottomrule
+\end{longtable}
+
+\subsection{The device performance model}
+\src{script.js}{226}
+
+One probe, evaluated once at parse time, sets the budget for every simulation:
+
+\[
+\text{class} =
+\begin{cases}
+\textsf{mobile}  & \text{touch} \ \wedge\ \min(w_{\mathrm{vp}}, h_{\mathrm{vp}}) \le 820\,\mathrm{px}\\[2pt]
+\textsf{low-end} & \neg\textsf{mobile} \ \wedge\ (\textsf{mem} \le 4 \ \vee\ \textsf{cores} \le 4)\\[2pt]
+\textsf{full}    & \text{otherwise}
+\end{cases}
+\]
+
+\[
+\rho = \min(\mathrm{dpr}_{\text{device}},\ \rho_{\max}), \qquad
+\Delta t_{\text{budget}} = \frac{1000}{\text{fps}}\ \mathrm{ms}
+\]
+
+\begin{center}
+\begin{tabular}{@{}l c c c c@{}}
+\toprule
+\textbf{Class} & $\rho_{\max}$ & fps (backdrop) & fps (readout sims) & density $\delta$ \\
+\midrule
+mobile  & 1.4 & 30 & 18 & 0.50 \\
+low-end & 1.5 & 40 & 22 & 0.72 \\
+full    & 2.0 & 45 & 26 & 1.00 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Every particle population is scaled by $\delta$; every canvas backing store is
+sized $\lceil w\rho \rceil \times \lceil h\rho \rceil$ CSS pixels.
+
+\subsection{Scroll as a physical input}
+\src{script.js}{1573}
+
+A single scalar drives both the progress bar and the Home flight, so the two can
+never disagree:
+
+\[
+p_{\text{scroll}} = \operatorname{clamp}_{[0,1]}\!\left(
+  \frac{s_{\text{top}}}{s_{\text{height}} - s_{\text{client}}}
+\right),
+\qquad
+\text{progress bar: } \mathrm{scaleX}(p_{\text{scroll}})
+\]
+
+\newpage
+% ============================================================================
+\section{Home — the 4D void}
+% ============================================================================
+
+The backdrop is a flight through the \emph{tesseractic honeycomb}: four-dimensional
+space tiled edge-to-edge by hypercubes.
+
+\subsection{The eight equation cards}
+\srcf{script.js:renderEquations() — 7340}
+
+\card{1}{Tesseractic honeycomb (Schläfli symbol)}
+\[
+\{4,3,3,4\}
+\]
+\note{Cells $\{4,3,3\}$ are tesseracts; the trailing $4$ says four cells close
+around every square face. Vertex figure: the 16-cell $\{3,3,4\}$. It is the only
+regular tiling of $\mathbb{R}^4$ by hypercubes.}
+
+\card{2}{4D Euclidean metric}
+\[
+\dd s^2 = \dd x^2 + \dd y^2 + \dd z^2 + \dd w^2
+\]
+\note{Flat $\mathbb{R}^4$ — no curvature, only geometry. Rotations preserve
+$\dd s$ exactly, which is what keeps the lattice rigid as it everts.}
+
+\card{3}{Hypervolume of a hypercube}
+\[
+V_4 = a^4
+\]
+\note{Each added dimension multiplies in one more factor of the edge; double $a$
+and the 4-content grows sixteenfold.}
+
+\card{4}{Hypercube space diagonal}
+\[
+d = a\sqrt{n} \;\overset{n=4}{=}\; 2a
+\]
+\note{The longest chord a single cell allows. $n = 4$ is the only dimension where
+this is a clean whole number.}
+
+\card{5}{4D rotation --- a plane turn}
+\[
+x' = x\cos\theta - w\sin\theta, \qquad
+w' = x\sin\theta + w\cos\theta
+\]
+\note{In 4D a rotation turns \emph{within a plane} and fixes the perpendicular
+plane. Turning in a plane containing $w$ is what makes a tesseract evert. There
+are $\binom{4}{2} = 6$ such planes, against 3 axes in 3D.}
+
+\card{6}{Double perspective projection}
+\[
+(X,Y,Z) = \frac{(x,y,z)}{d_w - w}, \qquad
+(u,v) = \frac{(X,Y)}{d_z - Z}
+\]
+\note{Cast the shadow twice — $4\mathrm{D}\!\to\!3\mathrm{D}\!\to\!2\mathrm{D}$ —
+each step dividing by distance to the viewer. Larger $w$ projects larger, which is
+why each cell reads as a small cube nested inside a big one.}
+
+\card{7}{Hypercube face count}
+\[
+f_k = \binom{n}{k}\, 2^{\,n-k}
+\]
+\note{Choose which $k$ of the $n$ axes may vary, pin the rest to $\pm 1$. For
+$n = 4$: $f_0 = 16$ vertices, $f_1 = 32$ edges, $f_2 = 24$ squares,
+$f_3 = 8$ cubic cells.}
+
+\card{8}{Euler--Poincaré relation}
+\[
+V - E + F - C = 0
+\qquad\Longrightarrow\qquad
+16 - 32 + 24 - 8 = 0
+\]
+\note{The 4D cousin of $V - E + F = 2$. A topological fingerprint that survives
+any deformation or projection of the polytope.}
+
+\subsection{The lattice, as actually built}
+\src{spacetime-engine.js}{228}
+
+A finite slab of the honeycomb, indexed on four axes:
+
+\[
+V = \Big\{ (x_i,\, y_j,\, z_k,\, w_\ell) \ \Big|\
+x_i \in L_X,\ y_j \in L_Y,\ k \in \{0,\dots,N_Z\},\ w_\ell \in \{-1, +1\} \Big\}
+\]
+
+\[
+L_X = L_Y =
+\begin{cases}
+\{-1, +1\} & \text{low power}\\
+\{-\tfrac32, -\tfrac12, +\tfrac12, +\tfrac32\} & \text{otherwise}
+\end{cases}
+\qquad
+N_Z = \begin{cases} 6 & \text{low power}\\ 8 & \text{otherwise}\end{cases}
+\]
+
+Two vertices share an edge exactly when they differ by one step in exactly one of
+the four axes:
+\[
+(u,v) \in E \iff \big\| \mathbf{i}_u - \mathbf{i}_v \big\|_1 = 1
+\]
+which is what makes every cell a genuine tesseract rather than a decorative
+wireframe.
+
+\subsection{The per-frame projection}
+\src{spacetime-engine.js}{560}
+
+For each vertex, with camera position $z_{\text{cam}}$ and
+$\phi = z_{\text{cam}} - \lfloor z_{\text{cam}} \rfloor$:
+
+\medskip
+\noindent\textbf{(i) Depth ahead of the camera}
+\[
+d_i = k_i - \phi \qquad (\text{culled when } d_i \le 0.02)
+\]
+
+\noindent\textbf{(ii) Two 4D plane rotations}, with
+$\alpha_{xw} = \Theta$ and $\alpha_{yw} = 0.83\,\Theta + 0.6$:
+\[
+\begin{aligned}
+x' &= x\cos\alpha_{xw} - w\sin\alpha_{xw}, &\quad w' &= x\sin\alpha_{xw} + w\cos\alpha_{xw}\\
+y'' &= y\cos\alpha_{yw} - w'\sin\alpha_{yw}, &\quad w'' &= y\sin\alpha_{yw} + w'\cos\alpha_{yw}
+\end{aligned}
+\]
+
+\noindent\textbf{(iii) $4\mathrm{D} \to 3\mathrm{D}$} with eye distance $D_4 = 2.4$:
+\[
+s_4 = \frac{D_4}{D_4 - w''}, \qquad X = x'\,s_4\,\sigma,\quad Y = y''\,s_4\,\sigma,
+\qquad \sigma = 1
+\]
+
+\noindent\textbf{(iv) $3\mathrm{D} \to 2\mathrm{D}$} with camera offset
+$d_{\text{cam}} = 2.2$ and field scale $F$:
+\[
+s_3 = \frac{F}{d_i + d_{\text{cam}}}, \qquad
+u_i = c_x + X s_3, \quad v_i = c_y + Y s_3
+\]
+\[
+F = 0.8\,\min(w_{\text{vp}}, h_{\text{vp}}) \,\big(1 + 0.014\,P_{\text{cell}}\big)
+\]
+
+\noindent\textbf{(v) Vanishing point}, steered by pointer $(p_x,p_y)$ and device
+tilt $(\tau_x,\tau_y)$:
+\[
+c_x = 0.5\,w_{\text{vp}} + 0.17\,w_{\text{vp}}(p_x - 0.5) + 0.10\,w_{\text{vp}}\tau_x
+\]
+\[
+c_y = 0.5\,h_{\text{vp}} + 0.17\,h_{\text{vp}}(p_y - 0.5) + 0.10\,h_{\text{vp}}\tau_y
+\]
+
+\noindent\textbf{(vi) Depth cueing} — near falloff, far fog, and hue by $w$:
+\[
+a_i = \Big[\min\!\big(\tfrac{d_i}{1.4},1\big)\Big]^{2}
+      \cdot \Big[1 - \min\!\big(\tfrac{d_i}{0.94 N_Z},\,1\big)\Big],
+\qquad
+H_i = H_B + (H_A - H_B)\operatorname{clamp}_{[0,1]}\!\Big(\frac{w'' + 1.6}{3.2}\Big)
+\]
+with $H_A = 258^{\circ}$ (violet) and $H_B = 190^{\circ}$ (cyan).
+
+\subsection{Flight dynamics}
+\src{spacetime-engine.js}{966}
+
+\[
+v_{\text{target}} = \big(0.55 + 2.6\,p_{\text{scroll}} + 1.8\,\Phi + 3.2\,S\big)\,E
+\]
+\[
+v \leftarrow v + (v_{\text{target}} - v)\min(1,\,3\Delta t), \qquad
+z_{\text{cam}} \leftarrow z_{\text{cam}} + v\,\Delta t
+\]
+\[
+\Theta \leftarrow \Theta + \Delta t\,\big(0.12 + 0.24\,p_{\text{scroll}} + 0.05\,E\big)
+\]
+
+\where $\Phi$ is the hold-to-warp amount, $S$ the click shock, $E$ the scene
+energy. Every smoothed quantity uses the same exponential relaxation
+$q \leftarrow q + (q^\ast - q)\min(1, \kappa\Delta t)$.
+
+\medskip
+\noindent\textbf{Cell-wall pulse} --- the honeycomb's own odometer:
+\[
+\lfloor z_{\text{cam}} \rfloor \ \text{changes} \implies P_{\text{cell}} \leftarrow 1,
+\qquad
+P_{\text{cell}} \leftarrow P_{\text{cell}}\big(1 - \min(1, 5.5\Delta t)\big)
+\]
+
+\subsection{Relativistic colour and the published Doppler factor}
+\src{spacetime-engine.js}{1055}
+
+The palette lean is painted:
+\[
+\beta_{\text{paint}} = \operatorname{clamp}_{[0,1]}\!\left(\frac{v - 0.9}{4}\right)
+\]
+
+but the number the telemetry reports is the real relativistic Doppler factor,
+with the flight's speed read as a fraction of $c$ at $1\ \text{cell/s} \equiv 0.1c$:
+\[
+\beta = \min(0.9,\ 0.1\,v), \qquad
+\boxed{\ \mathcal{D} = \sqrt{\frac{1+\beta}{1-\beta}}\ }
+\]
+
+\subsection{The quality governor}
+\src{spacetime-engine.js}{986}
+
+An exponential moving average of measured frame time drives the backing-store
+scale $Q \in \{1,\,0.85,\,0.7,\,0.55\}$:
+
+\[
+\overline{\Delta t} \leftarrow \overline{\Delta t} + 0.05\big(\Delta t - \overline{\Delta t}\big)
+\]
+\[
+\text{step down if } \overline{\Delta t} > 30\,\mathrm{ms} \ \wedge\ t - t_Q > 2\,\mathrm{s},
+\qquad
+\text{step up if } \overline{\Delta t} < 17\,\mathrm{ms} \ \wedge\ t - t_Q > 6\,\mathrm{s}
+\]
+\[
+\text{canvas} = \big(\lceil w \rho Q \rceil,\ \lceil h \rho Q \rceil\big)
+\]
+
+The asymmetric cooldowns (2\,s down, 6\,s up) are what stop it oscillating.
+
+\subsection{The fourteen telemetry readouts}
+\srcf{script.js:initTelemetry() — 7458}
+
+\begin{longtable}{@{}l l l@{}}
+\toprule
+\textbf{Readout} & \textbf{Relation} & \textbf{Value} \\
+\midrule
+\endhead
+Spatial dimensions   & $n$                                  & $4$ \\
+Cell                 & $\{4,3,3\}$                          & tesseract (8-cell) \\
+Vertices per cell    & $f_0 = \binom{4}{0}2^4$              & $16$ \\
+Edges per cell       & $f_1 = \binom{4}{1}2^3$              & $32$ \\
+Square faces         & $f_2 = \binom{4}{2}2^2$              & $24$ \\
+Cubic cells          & $f_3 = \binom{4}{3}2^1$              & $8$ \\
+Honeycomb            & Schläfli symbol                      & $\{4,3,3,4\}$ \\
+Cells per facet      & tiling of $\mathbb{R}^4$             & $2$ \\
+Rotation planes      & $\binom{4}{2}$                       & $6$ \\
+Space diagonal       & $a\sqrt{n}$                          & $2a$ \\
+Cells traversed      & $z_{\text{cam}}$                     & live \\
+Forward velocity     & $v$                                  & live, cells\,s$^{-1}$ \\
+4D rotation          & $\Theta \cdot 180/\pi$               & live, degrees \\
+Doppler factor       & $\sqrt{(1+\beta)/(1-\beta)}$         & live \\
+\bottomrule
+\end{longtable}
+
+\newpage
+% ============================================================================
+\section{Projects — Andromeda (M31)}
+% ============================================================================
+
+\subsection{The nine equation cards}
+\srcf{script.js:renderGalaxyEquations() — 4102}
+
+\card{1}{Logarithmic spiral arm}
+\[
+r(\theta) = r_0\, e^{\,\theta \tan\varphi}
+\]
+\note{$\varphi$ is the pitch angle. The simulation places every disk star on
+exactly this curve; Andromeda's arms are tightly wound at $\varphi \approx 16^{\circ}$.}
+
+\card{2}{Circular rotation velocity}
+\[
+v(r) = \sqrt{\frac{G M(r)}{r}}
+\]
+
+\card{3}{Enclosed dynamical mass}
+\[
+M(r) = \frac{v^2 r}{G}
+\]
+\note{Weighs a galaxy without seeing all of it. This is the relation behind the
+readout's ``mass within 30\,000 ly''.}
+
+\card{4}{Newton's law of gravitation}
+\[
+F = \frac{G m_1 m_2}{r^2}
+\]
+
+\card{5}{Density-wave pattern speed}
+\[
+\Omega(r_{\mathrm{CR}}) = \Omega_p
+\]
+\note{Lin \& Shu's resolution of the winding paradox: the arms are a density wave
+turning rigidly at $\Omega_p$ while stars drift through it. The simulation rotates
+its entire pattern at a single $\Omega_p$ for exactly this reason.}
+
+\card{6}{Tully--Fisher relation}
+\[
+L \propto v_{\max}^{4}
+\]
+
+\card{7}{$M$--$\sigma$ relation}
+\[
+M_{\mathrm{BH}} \propto \sigma^{4}
+\]
+
+\card{8}{Faber--Jackson relation}
+\[
+L \propto \sigma^{4}
+\]
+
+\card{9}{Tidal (Roche) radius}
+\[
+r_t \approx d \left(\frac{m}{2M}\right)^{1/3}
+\]
+\note{Why M32 is so unusually compact, and why M110 trails faint stellar streams.}
+
+\subsection{Star placement}
+\src{script.js}{2597}
+
+The disk scale fixes everything else in the scene:
+\[
+r_{\max} = 0.42\,\min(w,h), \qquad
+r_{\min} = 0.05\,r_{\max}, \qquad
+r_{\text{ring}} = 0.62\,r_{\max}
+\]
+
+Radius sampling is biased outward, then each star is placed on one of $A = 5$
+logarithmic arms with winding $\Lambda = 3.4$:
+\[
+r = r_{\min} + \xi^{1/2}\,(r_{\max} - r_{\min}), \qquad \xi \sim U(0,1)
+\]
+\[
+\theta = \underbrace{\frac{2\pi a}{A}}_{\text{arm } a}
+       + \underbrace{\Lambda \ln\!\frac{r}{r_{\min}}}_{\text{winding}}
+       + \underbrace{\left(\eta - \tfrac12\right)\!\left(0.5 + 0.9\,\xi^{1/2}\right)}_{\text{scatter}}
+\]
+
+The quoted pitch angle follows directly from $\Lambda$:
+\[
+\varphi = \arctan\!\left(\frac{1}{\Lambda}\right) = \arctan\!\left(\frac{1}{3.4}\right)
+        \approx 16.4^{\circ}
+\]
+
+Population sizes, all scaled by the density factor $\delta$:
+\[
+n_{\text{disk}} = \delta\min\!\left(2400,\ \frac{wh}{800}\right),\quad
+n_{\text{ring}} = 0.3\,n_{\text{disk}},\quad
+n_{\text{bulge}} = 0.7\,n_{\text{disk}},\quad
+n_{\text{field}} = \frac{\delta\,wh}{4500}
+\]
+with the bulge concentrated by $r = \zeta^{2}\cdot 0.32\,r_{\max}$.
+
+\subsection{Inclined-disk projection}
+\src{script.js}{3053}
+
+Tilt by inclination $i$, then rotate the major axis by the position angle
+$\psi = -0.6\,\mathrm{rad}$:
+\[
+\begin{pmatrix} p_x \\ p_y \end{pmatrix}
+= \begin{pmatrix} r\cos\theta \\ i\, r\sin\theta \end{pmatrix},
+\qquad
+\begin{pmatrix} u \\ v \end{pmatrix}
+= \begin{pmatrix} c_x \\ c_y \end{pmatrix}
++ s\begin{pmatrix} \cos\psi & -\sin\psi \\ \sin\psi & \cos\psi \end{pmatrix}
+  \begin{pmatrix} p_x \\ p_y \end{pmatrix}
+\]
+with $i_{\text{disk}} = 0.26$ (a $\sim 77^{\circ}$ inclination, matching M31) and
+$i_{\text{bulge}} = 0.55$.
+
+\subsection{The collision timeline}
+\src{script.js}{2838}
+
+\noindent\textbf{Slider warp.} The scrubber $u \in [0,1]$ maps to an epoch $T$ in
+years through three pieces, so the merger keeps real resolution while the far end
+still reaches $10^{100}$\,yr. With $T_{\text{knee}} = 1.2\times10^{10}$ and
+$\Lambda_k = \log_{10} T_{\text{knee}} \approx 10.079$:
+
+\[
+T(u) =
+\begin{cases}
+\dfrac{u}{0.42}\,T_{\text{knee}}
+  & u \le 0.42 \quad\text{(linear, } 0 \to 12\ \mathrm{Gyr})\\[10pt]
+10^{\,\Lambda_k + \frac{u - 0.42}{0.36}\,(15 - \Lambda_k)}
+  & 0.42 < u \le 0.78 \quad\text{(log, } 12\ \mathrm{Gyr} \to 10^{15}\ \mathrm{yr})\\[10pt]
+10^{\,15 + \frac{u - 0.78}{0.22}\cdot 85}
+  & u > 0.78 \quad\text{(log, } 10^{15} \to 10^{100}\ \mathrm{yr})
+\end{cases}
+\]
+
+\noindent\textbf{Shaping functions.} Every visual effect is a function of the
+\emph{epoch}, never of the slider, so each fires at its real date:
+\[
+\mathrm{smooth}(x) = 3x^2 - 2x^3 \ \ \text{on}\ [0,1], \qquad
+\mathrm{ramp}(v;a,b) = \mathrm{smooth}\!\left(\frac{v-a}{b-a}\right), \qquad
+\mathrm{bell}(v;\mu,\sigma) = e^{-\left(\frac{v-\mu}{\sigma}\right)^2}
+\]
+
+\noindent\textbf{Keyframe interpolation} of separation and orbital angle, from the
+orbit integration of van der Marel et al.\ (2012):
+\[
+K(x) = y_{j-1} + (y_j - y_{j-1})\,\mathrm{smooth}\!\left(\frac{x - x_{j-1}}{x_j - x_{j-1}}\right),
+\qquad x \in [x_{j-1}, x_j]
+\]
+with separation (in units of today's 770\,kpc) keyed at
+$(0,1),\ (3.87, 0.04),\ (5.45, 0.05),\ (5.86, 0)$\,Gyr among others — pericentre at
+3.87\,Gyr, merger at 5.86\,Gyr.
+
+\noindent\textbf{Event envelopes.} With $\mathcal{G} = T/10^9$ (Gyr) and
+$\ell = \log_{10}T$:
+\[
+\begin{aligned}
+\text{tide}      &= \min\!\Big(1,\ \big[\mathrm{bell}(\mathcal{G};3.87,0.5) + 0.85\,\mathrm{bell}(\mathcal{G};5.45,0.42) + 0.28\,\mathrm{ramp}(\mathcal{G};3.2,4.2)\big]\big(1 - \mathrm{ramp}(\mathcal{G};6.0,7.2)\big)\Big)\\
+\text{coal}      &= \mathrm{ramp}(\mathcal{G};5.0,6.8), \qquad
+\text{survive} = 1 - 0.92\,\text{coal}\\
+\text{burst}     &= \mathrm{bell}(\mathcal{G};5.9,0.4), \qquad
+\text{gw} = \mathrm{bell}(\mathcal{G};5.95,0.13)\\
+\text{attrition} &= \min\!\big(1,\ 0.42\,\mathrm{ramp}(\mathcal{G};6,10) + 0.58\,\mathrm{ramp}(\ell;12,14)\big)\\
+\text{starlight} &= 1 - \mathrm{ramp}(\ell;12.5,14), \qquad
+\text{isolate} = \mathrm{ramp}(\ell;10.3,11.2)\\
+\text{bh}        &= \mathrm{ramp}(\ell;13.8,15.2)\big(1 - \mathrm{ramp}(\ell;90,92.5)\big)
+\end{aligned}
+\]
+
+\noindent\textbf{Stellar death in colour order.} Each star carries a lifetime
+$L \sim U(L_{\min}^{(c)}, L_{\max}^{(c)})$ drawn per colour class $c$, and is
+culled when $L \le \text{attrition}$ — so the galaxy visibly reddens and dims:
+\[
+\begin{array}{lcc}
+\text{blue OB} & [0.02,\ 0.14] & \text{first to go}\\
+\text{blue-white} & [0.15,\ 0.45] & \\
+\text{white} & [0.40,\ 0.70] & \\
+\text{gold} & [0.62,\ 1.00] & \text{last to go}\\
+\text{pink (H\,\textsc{ii})} & [0.05,\ 0.18] &
+\end{array}
+\]
+
+\subsection{Tidal distortion --- the $m = 2$ mode}
+\src{script.js}{3262}
+
+The tail-and-bridge pair is not a generic smear; it is an explicit $m = 2$
+perturbation along the line $\phi_t$ to the companion. With
+$\hat r = r/r_{\max}$ and per-star jitter $j_1, j_2 \sim U(-1,1)$:
+
+\[
+r \;\mapsto\; r\Big[1 + \mathcal{T}\big(0.8\,\hat r^{\,2}\cos 2(\theta - \phi_t) + 0.28\,j_1 \hat r\big)\Big]
+\]
+\[
+\theta \;\mapsto\; \theta - \mathcal{T}\big(0.34\,\hat r \sin 2(\theta - \phi_t) - 0.38\,j_2 \hat r\big)
+\]
+
+The disk is pulled out on both sides of that axis and squeezed across it, which is
+exactly what raises the classic tail and bridge.
+
+\subsection{Derived telemetry}
+\srcf{script.js:initGalaxyReadout() — 3488}
+
+Of the 36 readouts, most are measured constants from the literature. These are the
+ones the page \emph{computes}:
+
+\[
+M(30\,000\ \mathrm{ly}) = \frac{v_{\text{rot}}^2\, R}{G\,\Msun},
+\qquad v_{\text{rot}} = 250\ \mathrm{km\,s^{-1}},\ R = 30\,000\ \mathrm{ly}
+\]
+\[
+\varphi = \arctan(1/\Lambda)\cdot\frac{180}{\pi},
+\qquad
+\theta_{\text{pattern}} = (\Omega_p t \bmod 2\pi)\cdot\frac{180}{\pi},
+\qquad
+n_{\text{rot}} = \frac{\Omega_p t}{2\pi}
+\]
+with pattern speed $\Omega_p = 0.045\ \mathrm{rad\,s^{-1}}$ (scene time), and the
+timeline position reported directly as $T(u)$.
+
+\medskip
+\noindent Key constants displayed: distance $2.5\times10^{6}$\,ly; disk diameter
+$2.2\times10^{5}$\,ly; $\sim 10^{12}$ stars; total mass $1.5\times10^{12}\,\Msun$;
+central black hole $1.4\times10^{8}\,\Msun$; dark-matter fraction 90\,\%;
+inclination $77^{\circ}$; approach velocity $110\ \mathrm{km\,s^{-1}}$; first
+passage 3.87\,Gyr; merger 5.86\,Gyr; black-hole coalescence 16.6\,Myr after;
+last star $\sim 10^{14}$\,yr; luminosity $2.6\times10^{10}\,\Lsun$.
+
+\newpage
+% ============================================================================
+\section{Photography — light and the lens}
+% ============================================================================
+
+\subsection{The nine equation cards}
+\srcf{script.js:renderOpticsEquations() — 5255}
+
+\card{1}{Thin-lens equation}
+\[
+\frac{1}{f} = \frac{1}{d_o} + \frac{1}{d_i}
+\]
+
+\card{2}{Lensmaker's equation}
+\[
+\frac{1}{f} = (n-1)\left(\frac{1}{R_1} - \frac{1}{R_2}\right)
+\]
+
+\card{3}{$f$-number}
+\[
+N = \frac{f}{D}
+\]
+
+\card{4}{Exposure value}
+\[
+EV = \log_2\!\left(\frac{N^2}{t}\right)
+\]
+
+\card{5}{Snell's law}
+\[
+n_1 \sin\theta_1 = n_2 \sin\theta_2
+\]
+
+\card{6}{Airy disk diameter}
+\[
+d \approx 2.44\,\lambda N
+\]
+
+\card{7}{Rayleigh criterion}
+\[
+\theta = 1.22\,\frac{\lambda}{D}
+\]
+
+\card{8}{Hyperfocal distance}
+\[
+H \approx \frac{f^2}{Nc}
+\]
+
+\card{9}{Photon energy}
+\[
+E = \frac{hc}{\lambda}
+\]
+
+\subsection{The twenty-four telemetry readouts}
+\srcf{script.js:initOpticsReadout() — 4958}
+
+All computed live from the lens state $s$ — either the simulated 50\,mm full-frame
+default, or a real photograph's EXIF once one is loaded.
+
+\begin{longtable}{@{}p{4.6cm} l p{5.2cm}@{}}
+\toprule
+\textbf{Readout} & \textbf{Relation} & \textbf{Notes} \\
+\midrule
+\endhead
+Focal length          & $f$                                       & true focal length, mm \\
+35\,mm equivalent     & $f_{\text{eq}} = f \cdot k$               & $k$ = crop factor \\
+Crop factor           & $k = 43.3 / \mathrm{diag}_{\text{sensor}}$ & see §\ref{sec:crop} \\
+Aperture              & $N$                                       & $f$-number \\
+Aperture diameter     & $D = f/N$                                 & entrance pupil, mm \\
+Shutter speed         & $t$                                       & displayed as $1/x$ \\
+ISO                   & $S$                                       & sensor sensitivity \\
+Exposure value        & $EV = \log_2\!\big(N^2/t\big) - \log_2(S/100)$ & normalised to ISO 100 \\
+Focus distance        & $u$                                       & the one value no EXIF records \\
+Angle of view         & $\alpha = 2\arctan\!\dfrac{w_s}{2f}$      & horizontal, across $w_s$ \\
+Depth of field        & $\mathrm{DoF} = d_{\text{far}} - d_{\text{near}}$ & see below \\
+Hyperfocal distance   & $H = \dfrac{f^2}{Nc} + f$                 & mm, displayed in m \\
+Circle of confusion   & $c$                                       & 0.03\,mm full frame \\
+Sensor width          & $w_s = 36/k$                              & mm \\
+Diffraction limit     & $d_{\text{Airy}} = 2.44\,\lambda N$       & $\lambda = 0.55\ \mu$m \\
+Angular resolution    & $\theta = \dfrac{1.22\lambda}{D}\cdot 206265$ & arcseconds \\
+Numerical aperture    & $\mathrm{NA} \approx \dfrac{1}{2N}$       & \\
+Light-gathering area  & $A = \pi (D/2)^2$                         & mm$^2$ \\
+Wavelength            & $\lambda = 550$\,nm                       & reference green \\
+Photon energy         & $E = \dfrac{hc}{\lambda}\Big/ e$          & $\approx 2.25$\,eV \\
+Scene luminance       & $L = \dfrac{K\, 2^{EV}}{S}$, $K = 12.5$   & cd\,m$^{-2}$ \\
+Magnification         & $m = \dfrac{f}{u - f}$                    & subject size on sensor \\
+Frame width           & $W = \dfrac{u\,w_s}{f}$                   & metres captured \\
+Background blur       & $b = \dfrac{f^2}{N(u - f)}$               & bokeh disc on sensor \\
+\bottomrule
+\end{longtable}
+
+\noindent\textbf{Depth of field}, evaluated in millimetres with $u$ the focus
+distance and $H$ the hyperfocal distance:
+\[
+d_{\text{near}} = \frac{u(H - f)}{H + u - 2f},
+\qquad
+d_{\text{far}} = \frac{u(H - f)}{H - u},
+\qquad
+\mathrm{DoF} = \frac{d_{\text{far}} - d_{\text{near}}}{1000}\ \mathrm{m}
+\]
+\[
+u \ge H \implies \mathrm{DoF} = \infty
+\]
+
+\subsection{Sensor geometry from EXIF}
+\label{sec:crop}
+\src{build\_photos.py}{424}
+
+Sensor size is not stored in EXIF. It is derived from the crop factor, in strict
+priority order, and the provenance is surfaced in the UI so a derived number is
+never mistaken for a measured one:
+
+\[
+k =
+\begin{cases}
+\dfrac{f_{35}}{f} & \text{\textsf{measured} --- the camera wrote \texttt{FocalLengthIn35mmFilm}}\\[10pt]
+k_{\text{model}}  & \text{\textsf{model} --- looked up by camera model}\\[6pt]
+1 & \text{\textsf{assumed} --- full frame, and labelled as an assumption}
+\end{cases}
+\]
+
+Everything about the format then scales through that one number:
+\[
+w_s = \frac{36.0\ \mathrm{mm}}{k},
+\qquad
+c = \frac{0.03\ \mathrm{mm}}{k},
+\qquad
+f_{\text{eq}} = f\,k
+\]
+
+\medskip
+\noindent\textbf{The invariant.} Angle of view computed from the true focal length
+and the derived sensor must equal angle of view computed from the 35\,mm
+equivalent on a 36\,mm frame:
+\[
+2\arctan\!\left(\frac{w_s}{2f}\right)
+\;\equiv\;
+2\arctan\!\left(\frac{36}{2 f_{\text{eq}}}\right)
+\]
+A camera that breaks this has the wrong crop factor.
+
+\subsection{The aperture, as simulated}
+\src{script.js}{4455}
+
+The iris travels on a logarithmic scale between $N_{\min} = 1.8$ and
+$N_{\max} = 16$, parameterised by $\varsigma \in [0,1]$:
+\[
+N(\varsigma) = N_{\min}\left(\frac{N_{\max}}{N_{\min}}\right)^{\varsigma},
+\qquad
+\varsigma(N) = \frac{\ln\!\big(N/N_{\min}\big)}{\ln\!\big(N_{\max}/N_{\min}\big)}
+\]
+
+Three inputs compete for $\varsigma$, in priority order:
+\[
+\varsigma^\ast =
+\begin{cases}
+\varsigma\big(N_{\text{frame}}\big) & \text{a photograph is loaded (holds)}\\
+y_{\text{pointer}} / h_{\text{vp}}  & \text{pointer moved within the last 5\,s}\\
+\tfrac12\big(\sin(0.15\,t) + 1\big) & \text{autonomous breathing}
+\end{cases}
+\qquad
+\varsigma \leftarrow \varsigma + 0.08(\varsigma^\ast - \varsigma)
+\]
+
+\subsection{Aperture-blade geometry}
+\src{script.js}{4271}
+
+The circle-to-polygon morph that shapes both the iris and every bokeh disc. For
+$n$ blades at rotation $\varrho$ and morph parameter $\mu \in [0,1]$:
+\[
+\alpha(\vartheta) = \big((\vartheta - \varrho) \bmod \tfrac{2\pi}{n}\big) - \frac{\pi}{n},
+\qquad
+r_p(\vartheta) = \frac{\cos(\pi/n)}{\cos\alpha(\vartheta)}
+\]
+\[
+r(\vartheta) = r\big[(1 - \mu) + \mu\, r_p(\vartheta)\big]
+\]
+with $n = 7$ blades throughout — which is why the bokeh is heptagonal when stopped
+down and the sunstars have 14 points.
+
+\subsection{The responsive image ladder}
+\src{build\_photos.py}{84}
+
+Tier widths are derived from what a tile actually renders at, multiplied by the
+device pixel ratio — that product is what the browser matches against \texttt{sizes}:
+\[
+w_{\text{requested}} = w_{\text{css}} \cdot \rho, \qquad
+\text{tier} = \min\{\, W \in \mathcal{W} : W \ge w_{\text{requested}} \,\}
+\]
+\[
+\mathcal{W} = \{400,\ 800,\ 1200,\ 1600,\ 2400\},
+\qquad
+\text{tiles capped at } W \le 1600
+\]
+
+Tile widths by breakpoint (3 columns above 1020\,px, 2 down to 680\,px, 1 below):
+\[
+w_{\text{css}} \approx
+\begin{cases}
+0.92\,w_{\text{vp}} & w_{\text{vp}} \le 680\ \mathrm{px}\\
+0.45\,w_{\text{vp}} & 680 < w_{\text{vp}} \le 1020\\
+0.30\,w_{\text{vp}} & w_{\text{vp}} > 1020
+\end{cases}
+\]
+
+Tier 2400 exists solely for the lightbox, which needs $\sim 2080$ device px on a
+retina desktop — above the 1600 cap and below the original.
+
+\medskip
+\noindent Aspect ratio is reduced to lowest terms for the CSS \texttt{aspect-ratio}:
+\[
+\text{aspect} = \frac{w / \gcd(w,h)}{h / \gcd(w,h)}
+\]
+
+\newpage
+% ============================================================================
+\section{Contact — the deep-space link}
+% ============================================================================
+
+\subsection{The eight equation cards}
+\srcf{script.js:renderArrayEquations() — 6673}
+
+\card{1}{Friis transmission equation}
+\[
+P_r = P_t\, G_t\, G_r \left(\frac{\lambda}{4\pi d}\right)^{2}
+\]
+
+\card{2}{Parabolic antenna gain}
+\[
+G = \eta\left(\frac{\pi D}{\lambda}\right)^{2}
+\]
+
+\card{3}{Half-power beamwidth}
+\[
+\theta \approx 70\,\frac{\lambda}{D} \quad [\text{degrees}]
+\]
+
+\card{4}{Free-space path loss}
+\[
+L = 20\log_{10}\!\left(\frac{4\pi d}{\lambda}\right) \quad [\mathrm{dB}]
+\]
+
+\card{5}{Phased-array gain}
+\[
+G_{\text{array}} \approx N\, G_1
+\]
+
+\card{6}{Doppler shift}
+\[
+\Delta f = f\,\frac{v}{c}
+\]
+
+\card{7}{Noise power spectral density}
+\[
+N_0 = k_B T
+\]
+
+\card{8}{Shannon--Hartley capacity}
+\[
+C = B\log_2\!\left(1 + \frac{S}{N}\right)
+\]
+
+\subsection{Pass geometry --- a real circular orbit}
+\src{script.js}{5397}
+
+The satellite's Earth-central angle $\phi$ from the observer's zenith advances
+linearly in time (that is what ``circular orbit'' means); elevation, slant range
+and range rate all follow analytically.
+
+\[
+r_{\text{orb}} = R_\oplus + a_{\text{alt}},
+\qquad
+v_{\text{orb}} = \sqrt{\frac{\mu}{r_{\text{orb}}}},
+\qquad
+\omega = \frac{v_{\text{orb}}}{r_{\text{orb}}}
+\]
+
+\[
+\boxed{\ \rho = \sqrt{R_\oplus^2 + r_{\text{orb}}^2 - 2 R_\oplus r_{\text{orb}}\cos\phi\ }\ }
+\qquad\text{(law of cosines)}
+\]
+\[
+\varepsilon = \operatorname{atan2}\!\big(r_{\text{orb}}\cos\phi - R_\oplus,\ \ r_{\text{orb}}|\sin\phi|\big)
+\]
+\[
+\dot\rho = \frac{R_\oplus\, r_{\text{orb}} \sin\phi\ \omega}{\rho}
+\qquad (\text{signed: } \dot\rho < 0 \text{ approaching})
+\]
+
+The pass runs $\phi \in [-\phi_0, +\phi_0]$, where $\phi_0$ follows from the
+tracking mask $\varepsilon_{\min} = 4^{\circ}$:
+\[
+\phi_0 = \arccos\!\left(\frac{R_\oplus\cos\varepsilon_{\min}}{r_{\text{orb}}}\right) - \varepsilon_{\min}
+\]
+
+\noindent Constants: $R_\oplus = 6371$\,km, $a_{\text{alt}} = 2000$\,km,
+$\mu = 398\,600\ \mathrm{km^3\,s^{-2}}$, giving $v_{\text{orb}} \approx 6.9\ \mathrm{km\,s^{-1}}$.
+
+\medskip
+\noindent\textbf{Time compression.} The pass takes 26\,s on screen against a real
+$\sim 26$\,min. \emph{Doppler and range published to the readout use the real
+angular rate $\omega$}, never the compressed screen rate.
+
+\medskip
+\noindent\textbf{Manual steering.} Clicking the sky inverts the shell geometry —
+slant range solved from a chosen elevation:
+\[
+\rho(\varepsilon) = -R_\oplus\sin\varepsilon
+  + \sqrt{R_\oplus^2\sin^2\varepsilon + a_{\text{alt}}^2 + 2R_\oplus a_{\text{alt}}}
+\]
+
+\subsection{The link budget}
+\srcf{script.js:initArrayReadout() — 6401}
+
+\noindent\textbf{Fixed parameters.}
+$f = 8.4$\,GHz (X-band), $\lambda = c/f \approx 3.57$\,cm,
+$D_{\text{elem}} = 5$\,m, $N = 3$ elements, $\eta = 0.55$,
+$P_t = 20$\,W, $G_{t,\text{sat}} = 6$\,dBi, $T_{\text{sys}} = 45$\,K, $B = 2$\,MHz.
+
+\[
+G_1 = \eta\left(\frac{\pi D_{\text{elem}}}{\lambda}\right)^{2},
+\qquad
+G_{\text{array}} = N G_1,
+\qquad
+\theta_{\text{HPBW}} = 70\,\frac{\lambda}{D_{\text{elem}}}
+\]
+
+\[
+P_r(\rho) = P_t\,G_{t,\text{sat}}\,G_{\text{array}}\left(\frac{\lambda}{4\pi \rho}\right)^{2},
+\qquad
+L_{\text{FS}}(\rho) = 20\log_{10}\!\left(\frac{4\pi\rho}{\lambda}\right)
+\]
+
+\[
+N_0 = k_B T_{\text{sys}},
+\qquad
+\mathrm{SNR} = \frac{P_r}{N_0 B},
+\qquad
+\frac{C}{N_0} = \frac{P_r}{N_0},
+\qquad
+C_{\text{Shannon}} = B\log_2(1 + \mathrm{SNR})
+\]
+
+\[
+\Delta f = \frac{f\,(-\dot\rho)}{c},
+\qquad
+t_{\text{RTLT}} = \frac{2\rho}{c},
+\qquad
+t_{\text{Voyager}} = \frac{172\ \mathrm{AU} \cdot 1.496\times10^{11}}{c}
+\]
+
+\noindent Decibel conversions throughout: $X_{\mathrm{dB}} = 10\log_{10}X$, and
+$P_{\mathrm{dBm}} = 10\log_{10}(P \cdot 1000)$ for power in watts.
+
+\subsection{The real sky}
+\src{script.js}{5892}
+
+\noindent\textbf{Julian date and Greenwich mean sidereal time.}
+\[
+\mathrm{JD} = \frac{t_{\text{unix,ms}}}{86\,400\,000} + 2\,440\,587.5,
+\qquad
+T_c = \frac{\mathrm{JD} - 2\,451\,545.0}{36\,525}
+\]
+\[
+\Theta_{\mathrm{GMST}} = 280.46061837
+  + 360.98564736629\,(\mathrm{JD} - 2\,451\,545.0)
+  + 3.87933\times10^{-4}\,T_c^{2}
+  - \frac{T_c^{3}}{3.871\times10^{7}}
+\]
+reduced modulo $360^{\circ}$.
+
+\medskip
+\noindent\textbf{Equatorial to horizontal.} With local sidereal time
+$\Theta_{\mathrm{LST}} = \Theta_{\mathrm{GMST}} + \lambda_{\text{obs}}$ and hour
+angle $H = \Theta_{\mathrm{LST}} - 15\alpha$ (for $\alpha$ in hours):
+\[
+\sin \mathrm{alt} = \sin\delta\sin\varphi + \cos\delta\cos\varphi\cos H
+\]
+\[
+A = \operatorname{atan2}\!\big(\sin H,\ \ \cos H\sin\varphi - \tan\delta\cos\varphi\big),
+\qquad
+\mathrm{az} = (A + 180^{\circ}) \bmod 360^{\circ}
+\]
+for the ground station configured in \texttt{SITE.observer}; by default the Royal
+Observatory, Greenwich: $\varphi = 51.478^{\circ}$,
+$\lambda_{\text{obs}} = -0.001^{\circ}$, with $132^{\circ}$ of azimuth across the
+viewport width facing south.
+
+\medskip
+\noindent\textbf{Solar sub-point}, low-precision, for the day/night terminator.
+With $n$ days since J2000:
+\[
+L = 280.460 + 0.9856474\,n, \qquad g = 357.528 + 0.9856003\,n
+\]
+\[
+\Lambda_\odot = L + 1.915\sin g + 0.020\sin 2g, \qquad \epsilon = 23.439^{\circ}
+\]
+\[
+\delta_\odot = \arcsin\!\big(\sin\epsilon\,\sin\Lambda_\odot\big),
+\qquad
+\alpha_\odot = \operatorname{atan2}\!\big(\cos\epsilon\sin\Lambda_\odot,\ \cos\Lambda_\odot\big)
+\]
+\[
+\lambda_\odot = \alpha_\odot - \Theta_{\mathrm{GMST}} \quad \text{(wrapped to } \pm 180^{\circ})
+\]
+
+\medskip
+\noindent\textbf{The terminator} is the locus where the sun sits exactly on the
+horizon:
+\[
+\tan(\mathrm{lat}) = \frac{-\cos(\mathrm{lon} - \lambda_\odot)}{\tan \delta_\odot}
+\]
+
+\subsection{ISS look angles and orbit model}
+\src{script.js}{5909}
+
+\noindent\textbf{Geodetic to ECEF} (spherical Earth):
+\[
+\mathbf{p}(\varphi,\lambda,a) = (R_\oplus + a)
+\big(\cos\varphi\cos\lambda,\ \ \cos\varphi\sin\lambda,\ \ \sin\varphi\big)
+\]
+
+\noindent\textbf{ECEF to local ENU} at the observer, with
+$\mathbf{r} = \mathbf{p}_{\text{sat}} - \mathbf{p}_{\text{obs}}$:
+\[
+\begin{aligned}
+E &= -\sin\lambda\, r_x + \cos\lambda\, r_y\\
+N &= -\sin\varphi\cos\lambda\, r_x - \sin\varphi\sin\lambda\, r_y + \cos\varphi\, r_z\\
+U &= \ \ \cos\varphi\cos\lambda\, r_x + \cos\varphi\sin\lambda\, r_y + \sin\varphi\, r_z
+\end{aligned}
+\]
+\[
+\rho = \|(E,N,U)\|, \qquad
+\mathrm{alt} = \arcsin\!\frac{U}{\rho}, \qquad
+\mathrm{az} = \operatorname{atan2}(E, N)
+\]
+
+\noindent\textbf{Orbit from two fixes.} The API returns positions, not an orbit.
+Two sub-point fixes converted to inertial unit vectors define the orbital plane by
+their cross product; the altitude gives the mean motion:
+\[
+\hat{\mathbf{n}} = \frac{\mathbf{v}_1 \times \mathbf{v}_2}{\|\mathbf{v}_1 \times \mathbf{v}_2\|},
+\qquad
+n = \sqrt{\frac{\mu}{(R_\oplus + a)^3}}
+\]
+
+\noindent\textbf{Propagation} is then a rotation of $\mathbf{v}_0$ about
+$\hat{\mathbf{n}}$ through $\vartheta = n\,(t - t_0)$ --- Rodrigues' formula, with
+the $\hat{\mathbf{n}}(\hat{\mathbf{n}}\cdot\mathbf{v}_0)$ term vanishing because
+$\hat{\mathbf{n}} \perp \mathbf{v}_0$:
+\[
+\mathbf{v}(t) = \mathbf{v}_0\cos\vartheta + (\hat{\mathbf{n}} \times \mathbf{v}_0)\sin\vartheta
+\]
+
+\noindent\textbf{Inertial $\leftrightarrow$ geographic}:
+\[
+\alpha = \lambda + \Theta_{\mathrm{GMST}}(t),
+\qquad
+\mathbf{v} = \big(\cos\varphi\cos\alpha,\ \cos\varphi\sin\alpha,\ \sin\varphi\big)
+\]
+
+\note{This is a two-body circular model — no $J_2$, no drag — spun up entirely
+from the live feed. Predictions are therefore shown as ``about'' and the search
+window is capped at 12 hours; the next rise is found by 30\,s stepping followed by
+12 iterations of bisection.}
+
+\newpage
+% ============================================================================
+\section{Shared rendering mathematics}
+% ============================================================================
+
+\subsection{The bloom post-pass}
+\srcf{script.js:createBloomPass() — 2326}
+
+The single largest visual difference between ``a wireframe animation'' and
+``something photographed''. Every step below was chosen against a measurement.
+
+\medskip
+\noindent\textbf{(i) Mip-chain sizing.} The base is capped in \emph{absolute}
+pixels, not as a fraction of the frame:
+\[
+\ell = \max(w_{\text{store}}, h_{\text{store}}),
+\qquad
+\mathrm{div} = \max\!\left(4,\ \frac{\ell}{420}\right)
+\]
+\[
+M_i = \left(\frac{w_{\text{store}}}{\mathrm{div}\cdot 2^i},\ \frac{h_{\text{store}}}{\mathrm{div}\cdot 2^i}\right),
+\qquad i = 0,1,2
+\]
+
+\noindent\textbf{(ii) Bright pass --- cube, not square.} With $x$ the downsampled
+frame in $[0,1]$:
+\[
+B = x^{3}, \qquad \text{then gain: } B \leftarrow 4x^{3}
+\]
+\note{Squaring leaves a mid-tone at $0.4$ sitting at $0.16$; blurred and added back
+that \emph{doubled the mean luminance} of a scene meant to be deep space. Cubing
+drops the same mid-tone to $0.064$ while a $0.9$ highlight only falls to $0.73$.
+The $4\times$ gain is applied after the threshold — any multiple of zero is still
+zero, so the black field stays black.}
+
+\noindent\textbf{(iii) Blur chain.} Successive halving is itself a box blur; a
+gaussian on top turns it into a smooth falloff:
+\[
+M_0 \xleftarrow{\ \mathrm{blur}\ 2.5\mathrm{px}\ } B,
+\qquad
+M_1 \xleftarrow{\ \mathrm{blur}\ 2\mathrm{px}\ } M_0,
+\qquad
+M_2 \xleftarrow{\ \mathrm{blur}\ 3\mathrm{px}\ } M_1
+\]
+landing at roughly 15, 25 and 75 screen px on a 1440-wide frame.
+
+\noindent\textbf{(iv) Accumulate, then composite once.} Addition commutes, so the
+three radii are summed into one quarter-size buffer before touching the frame:
+\[
+g = \max(1,\ \min(2.4,\ \Sigma)),
+\qquad
+A = 0.62\,g\,M_0 + 0.70\,g\,M_1 + 0.78\,g\,M_2
+\]
+\[
+\text{frame} \leftarrow \text{frame} + \min(1,\Sigma)\cdot \mathrm{up}(A)
+\]
+
+\noindent\textbf{(v) Chromatic split} on the widest level only, where it is nearly
+free. Two tinted copies scaled apart about the centre:
+\[
+\kappa = 0.005 + 0.014\,\chi,
+\qquad
+A \mathrel{+}= 0.47g\big[\mathcal{C}(M_2)\big]_{1+\kappa} + 0.47g\big[\mathcal{M}(M_2)\big]_{1-\kappa} + 0.35g\,M_2
+\]
+with $\mathcal{C}$ tinting cyan $(90,215,255)$ and $\mathcal{M}$ magenta
+$(255,95,205)$ — lateral chromatic aberration, where a real lens puts it.
+
+\medskip
+\noindent\textbf{Per-scene strength drivers:}
+\[
+\Sigma_{\text{void}} = 0.42 + 0.12E + 0.18 p_{\text{scroll}} + 0.55 S + 0.10 P_{\text{cell}} + 0.16\beta_{\text{paint}}
+\]
+\[
+\Sigma_{\text{galaxy}} = \text{fade}\cdot(1 - \text{emptied})\big(0.62 + 0.9\,\text{burst} + 1.1\,\text{gw} + 0.006\,\text{streak}\big)
+\]
+
+\subsection{Orthographic globe projection}
+\src{script.js}{917}
+
+For the photo-geography globe, about a centre $(\lambda_0, \varphi_0)$:
+\[
+\cos c = \sin\varphi_0\sin\varphi + \cos\varphi_0\cos\varphi\cos(\lambda - \lambda_0)
+\]
+\[
+x = c_x + R\cos\varphi\sin(\lambda - \lambda_0),
+\qquad
+y = c_y - R\big[\cos\varphi_0\sin\varphi - \sin\varphi_0\cos\varphi\cos(\lambda - \lambda_0)\big]
+\]
+A point is on the near hemisphere iff $\cos c \ge 0$; strokes break at the limb.
+
+\medskip
+\noindent The globe idles by surveying the pin centroid rather than spinning away
+from it:
+\[
+\lambda_0^\ast = \lambda_{\text{home}} + 42^{\circ}\sin\!\big(1.6\times10^{-4}(t - t_0)\big)
+\]
+
+\subsection{Equirectangular ground map}
+\src{script.js}{6030}
+
+\[
+x(\lambda) = \frac{\lambda + 180}{360}\,W_{\text{map}},
+\qquad
+y(\varphi) = \frac{90 - \varphi}{180}\,H_{\text{map}}
+\]
+Paths carry unwrapped longitudes and are stamped at $k \in \{-2,\dots,2\}$ map
+widths, so nothing has to be cut at the antimeridian.
+
+\subsection{Interface mathematics}
+
+\noindent\textbf{Command-palette scoring} \src{script.js}{2109} --- every query
+token must appear; earlier and word-initial hits rank higher:
+\[
+\mathrm{score}(\ell, \mathcal{T}) =
+\begin{cases}
+-1 & \exists\, \tau \in \mathcal{T}:\ \tau \notin \ell\\[4pt]
+\displaystyle\sum_{\tau \in \mathcal{T}} \omega(\mathrm{pos}_\tau) & \text{otherwise}
+\end{cases}
+\qquad
+\omega(p) =
+\begin{cases}
+3 & p = 0\\
+2 & \ell_{p-1} \in \{\text{space},\text{-},\text{--}\}\\
+1 & \text{otherwise}
+\end{cases}
+\]
+
+\noindent\textbf{Tag ordering by frequency} \src{script.js}{607} --- ties broken
+case-insensitively A--Z:
+\[
+\mathrm{rank}(\tau) = \big(-|\{ \text{items carrying } \tau \}|,\ \ \tau_{\downarrow}\big)
+\]
+
+\noindent\textbf{Entrance stagger}, capped so a fast scroll never queues dead time:
+\[
+\Delta_{\text{reveal}} = 60\,\mathrm{ms}\cdot\min(n, 7),
+\qquad
+\Delta_{\text{develop}} = 70\,\mathrm{ms}\cdot\min(n, 5),
+\qquad
+\Delta_{\text{sort}} = 22\,\mathrm{ms}\cdot\min(n, 12)
+\]
+
+\noindent\textbf{Photo sort keys} \src{script.js}{1287}:
+\[
+\text{orientation: } \frac{w}{h}\ \text{ascending (portrait} \to \text{landscape)},
+\qquad
+\text{date: } \text{undated always sinks, in original order}
+\]
+Shuffle is a Fisher--Yates permutation applied in place.
+
+\newpage
+% ============================================================================
+\section{Constants reference}
+% ============================================================================
+
+\begin{longtable}{@{}l l l l@{}}
+\toprule
+\textbf{Constant} & \textbf{Symbol} & \textbf{Value} & \textbf{Where} \\
+\midrule
+\endhead
+\multicolumn{4}{@{}l}{\textit{Universal}}\\
+Gravitational constant & $G$ & $6.674\times10^{-11}\ \mathrm{m^3kg^{-1}s^{-2}}$ & galaxy readout \\
+Speed of light & $c$ & $2.998\times10^{8}\ \mathrm{m\,s^{-1}}$ & optics, array \\
+Planck constant & $h$ & $6.626\times10^{-34}\ \mathrm{J\,s}$ & optics \\
+Boltzmann constant & $k_B$ & $1.380649\times10^{-23}\ \mathrm{J\,K^{-1}}$ & array \\
+Solar mass & $\Msun$ & $1.989\times10^{30}$\,kg & galaxy \\
+Light-year & --- & $9.461\times10^{15}$\,m & galaxy \\
+Astronomical unit & AU & $1.496\times10^{11}$\,m & array \\
+\midrule
+\multicolumn{4}{@{}l}{\textit{4D void}}\\
+4D eye distance & $D_4$ & $2.4$ & engine \\
+3D camera offset & $d_{\text{cam}}$ & $2.2$ & engine \\
+Field scale & $F$ & $0.8\min(w,h)$ & engine \\
+Violet / cyan hues & $H_A, H_B$ & $258^{\circ}$, $190^{\circ}$ & engine \\
+Quality ladder & $Q$ & $\{1, 0.85, 0.7, 0.55\}$ & engine \\
+Speed$\to$$\beta$ scale & --- & $1\ \text{cell/s} \equiv 0.1c$ & engine \\
+\midrule
+\multicolumn{4}{@{}l}{\textit{Galaxy}}\\
+Arms & $A$ & 5 & \srcf{initProjectGalaxy} \\
+Winding & $\Lambda$ & 3.4 & \srcf{initProjectGalaxy} \\
+Pattern speed & $\Omega_p$ & $0.045$ & \srcf{initProjectGalaxy} \\
+Disk inclination & $i_{\text{disk}}$ & 0.26 ($\sim 77^{\circ}$) & \srcf{initProjectGalaxy} \\
+Position angle & $\psi$ & $-0.6$\,rad & \srcf{initProjectGalaxy} \\
+Timeline knee & $T_{\text{knee}}$ & $1.2\times10^{10}$\,yr & \srcf{tAt} \\
+\midrule
+\multicolumn{4}{@{}l}{\textit{Optics}}\\
+Default focal length & $f$ & 50\,mm & \srcf{initLensOptics} \\
+Default shutter & $t$ & $1/250$\,s & \srcf{initLensOptics} \\
+Reference wavelength & $\lambda$ & 550\,nm & \srcf{initOpticsReadout} \\
+Aperture blades & $n$ & 7 & \srcf{initLensOptics} \\
+Aperture range & $[N_{\min}, N_{\max}]$ & $[1.8,\ 16]$ & \srcf{initLensOptics} \\
+Full-frame width & $w_{s,0}$ & 36.0\,mm & \srcf{build\_photos.py} \\
+Full-frame CoC & $c_0$ & 0.03\,mm & \srcf{build\_photos.py} \\
+Metering constant & $K$ & 12.5 & \srcf{initOpticsReadout} \\
+Thumbnail ladder & $\mathcal{W}$ & $\{400,800,1200,1600,2400\}$ & \srcf{build\_photos.py} \\
+Web master cap & --- & 3200\,px long edge, q92 & \srcf{signlib.py} \\
+\midrule
+\multicolumn{4}{@{}l}{\textit{Array}}\\
+Carrier & $f$ & 8.4\,GHz (X-band) & \srcf{initArrayReadout} \\
+Dish diameter & $D_{\text{elem}}$ & 5\,m & \srcf{initArrayReadout} \\
+Elements & $N$ & 3 & \srcf{initArrayReadout} \\
+Aperture efficiency & $\eta$ & 0.55 & \srcf{initArrayReadout} \\
+Satellite Tx power & $P_t$ & 20\,W & \srcf{initArrayReadout} \\
+Satellite gain & $G_t$ & 6\,dBi & \srcf{initArrayReadout} \\
+System noise temp. & $T_{\text{sys}}$ & 45\,K & \srcf{initArrayReadout} \\
+Bandwidth & $B$ & 2\,MHz & \srcf{initArrayReadout} \\
+Earth radius & $R_\oplus$ & 6371\,km & \srcf{initSignalArray} \\
+Orbit altitude & $a_{\text{alt}}$ & 2000\,km & \srcf{initSignalArray} \\
+Gravitational parameter & $\mu$ & $398\,600\ \mathrm{km^3s^{-2}}$ & \srcf{initSignalArray} \\
+Tracking mask & $\varepsilon_{\min}$ & $4^{\circ}$ & \srcf{initSignalArray} \\
+Observer latitude & $\varphi$ & $51.478^{\circ}$\,N & \srcf{initContactSky} \\
+Observer longitude & $\lambda_{\text{obs}}$ & $0.001^{\circ}$\,W & \srcf{initContactSky} \\
+Sky field of view & --- & $132^{\circ}$ azimuth & \srcf{initContactSky} \\
+\bottomrule
+\end{longtable}
+
+% ============================================================================
+\section{Sources}
+% ============================================================================
+
+Every readout and every equation card on the site carries a superscript into one
+of four source arrays. Reproduced here in full.
+
+\subsection{4D geometry \textnormal{\srcf{FOURD\_SOURCES}}}
+\begin{enumerate}[label=\arabic*.]
+\item Coxeter, H.\,S.\,M. --- \emph{Regular Polytopes} (1973)
+\item Tesseract (4-cube) --- geometry
+\item Tesseractic honeycomb $\{4,3,3,4\}$
+\item Rotations in 4-dimensional space
+\item Hypercube --- measure polytope
+\item Relativistic Doppler effect
+\end{enumerate}
+
+\subsection{Galaxy \textnormal{\srcf{GALAXY\_SOURCES}}}
+\begin{enumerate}[label=\arabic*.]
+\item Bland-Hawthorn \& Gerhard (2016)
+\item Sofue \& Rubin (2001)
+\item Lin \& Shu (1964)
+\item Reid et al.\ (2019)
+\item Rubin \& Ford (1970)
+\item Tully \& Fisher (1977)
+\item Kormendy \& Ho (2013)
+\item Binney \& Tremaine (2008) --- \emph{Galactic Dynamics}
+\item Bender et al.\ (2005)
+\item Tremaine (1995) --- the eccentric-disk double nucleus
+\item Faber \& Jackson (1976)
+\item Mateo (1998)
+\item van der Marel et al.\ (2012) --- the M31--Milky Way collision
+\item Sawala et al.\ (2025) --- no certainty of a collision
+\item Schiavi et al.\ (2020) --- fate of the two black holes
+\item Cox \& Loeb (2008) --- Milkomeda
+\item Adams \& Laughlin (1997) --- a dying universe
+\item Loeb (2002) --- long-term future of extragalactic astronomy
+\end{enumerate}
+
+\subsection{Optics \textnormal{\srcf{OPTICS\_SOURCES}}}
+\begin{enumerate}[label=\arabic*.]
+\item Hecht, E. --- \emph{Optics}, 5th ed.\ (2017)
+\item Smith, W.\,J. --- \emph{Modern Optical Engineering} (2008)
+\item Airy, G.\,B. (1835)
+\item Rayleigh, Lord (1879)
+\item Abbe, E. (1873)
+\item Ray, S.\,F. --- \emph{Applied Photographic Optics} (2002)
+\item ISO 12232 / APEX exposure system
+\item Planck relation, $E = hc/\lambda$
+\end{enumerate}
+
+\subsection{Radio link \textnormal{\srcf{ARRAY\_SOURCES}}}
+\begin{enumerate}[label=\arabic*.]
+\item Friis, H.\,T. (1946)
+\item Kraus, J.\,D. --- \emph{Antennas}, 2nd ed.\ (1988)
+\item Kraus, J.\,D. --- \emph{Radio Astronomy}, 2nd ed.\ (1966)
+\item Nyquist, H. (1928)
+\item Shannon, C.\,E. (1948)
+\item Doppler, C. (1842)
+\item NASA/JPL --- Deep Space Network
+\item NASA/JPL Horizons --- Voyager 1
+\end{enumerate}
+
+\vfill
+\begin{center}
+\rule{0.4\textwidth}{0.4pt}\\[0.6em]
+{\footnotesize
+Companion documents: \texttt{TECHNICAL.md} (architecture and function reference)
+$\cdot$ \texttt{MANUAL.md} (operating the site) $\cdot$ \texttt{SIGNING.md}
+(image provenance).}
+\end{center}
+
+\end{document}
